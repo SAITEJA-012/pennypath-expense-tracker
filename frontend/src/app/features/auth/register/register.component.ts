@@ -1,0 +1,69 @@
+import { Component, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
+
+@Component({
+  selector: 'app-register',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink],
+  templateUrl: './register.component.html',
+  styleUrls: ['./register.component.css']
+})
+export class RegisterComponent {
+  private authService = inject(AuthService);
+  private router = inject(Router);
+
+  fullName = '';
+  username = '';
+  email = '';
+  password = '';
+  confirmPassword = '';
+  currencyCode = 'INR';
+  agreeTerms = false;
+  isLoading = false;
+  errorMessage = '';
+
+  register() {
+    if (!this.fullName.trim() || !this.username.trim() || !this.email.trim() || !this.password) {
+      this.errorMessage = 'Please fill in all required fields';
+      return;
+    }
+
+    if (this.password !== this.confirmPassword) {
+      this.errorMessage = 'Passwords do not match';
+      return;
+    }
+
+    if (this.password.length < 6) {
+      this.errorMessage = 'Password must be at least 6 characters long';
+      return;
+    }
+
+    if (!this.agreeTerms) {
+      this.errorMessage = 'You must agree to the Terms and Conditions';
+      return;
+    }
+
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.authService.register({
+      full_name: this.fullName.trim(),
+      username: this.username.trim().toLowerCase(),
+      email: this.email.trim().toLowerCase(),
+      password: this.password,
+      currency_code: this.currencyCode
+    }).subscribe({
+      next: () => {
+        this.isLoading = false;
+        this.router.navigate(['/dashboard']);
+      },
+      error: err => {
+        this.isLoading = false;
+        this.errorMessage = err.error?.detail || 'Registration failed. Email or username may already be in use.';
+      }
+    });
+  }
+}

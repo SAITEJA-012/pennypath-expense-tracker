@@ -1,0 +1,161 @@
+<div class="modal-backdrop" (click)="close.emit()">
+  <div class="modal-dialog" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title-area">
+        <span class="material-symbols-outlined header-icon">add_circle</span>
+        <h3>Add New Expense</h3>
+      </div>
+      <button class="close-btn" (click)="close.emit()">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Error Alert -->
+      <div class="alert-box alert-error" *ngIf="errorMessage">
+        <span class="material-symbols-outlined">error</span>
+        <span>{{ errorMessage }}</span>
+      </div>
+
+      <!-- Duplicate Alert -->
+      <div class="alert-box alert-warning" *ngIf="duplicateWarning">
+        <span class="material-symbols-outlined">warning</span>
+        <span>{{ duplicateWarning }}</span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group flex-2">
+          <label class="form-label">Expense Title *</label>
+          <input
+            type="text"
+            class="form-input"
+            placeholder="e.g. Dinner with team, Groceries, Flight ticket"
+            [(ngModel)]="title"
+            (blur)="onTitleOrMerchantChange()"
+            required
+          />
+        </div>
+
+        <div class="form-group flex-1">
+          <label class="form-label">Amount (₹) *</label>
+          <input
+            type="number"
+            class="form-input font-bold"
+            placeholder="0.00"
+            [(ngModel)]="amount"
+            (blur)="onTitleOrMerchantChange()"
+            min="0.01"
+            step="0.01"
+            required
+          />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label class="form-label">Category *</label>
+          <select class="form-select" [(ngModel)]="categoryId">
+            <option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</option>
+          </select>
+        </div>
+
+        <div class="form-group flex-1">
+          <label class="form-label">Date *</label>
+          <input type="date" class="form-input" [(ngModel)]="date" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label class="form-label">Group (Optional)</label>
+          <select class="form-select" [(ngModel)]="groupId">
+            <option [ngValue]="null">Personal Expense (Private)</option>
+            <option *ngFor="let g of groups" [value]="g.id">{{ g.name }}</option>
+          </select>
+        </div>
+
+        <div class="form-group flex-1">
+          <label class="form-label">Trip (Optional)</label>
+          <select class="form-select" [(ngModel)]="tripId">
+            <option [ngValue]="null">None</option>
+            <option *ngFor="let t of trips" [value]="t.id">{{ t.name }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" *ngIf="groupId || tripId">
+        <label class="form-label">Split Method</label>
+        <div class="split-pills">
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="splitMethod === 'EQUAL'"
+            (click)="splitMethod = 'EQUAL'"
+          >
+            Equally
+          </button>
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="splitMethod === 'EXACT'"
+            (click)="splitMethod = 'EXACT'"
+          >
+            Exact Amounts
+          </button>
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="splitMethod === 'PERCENT'"
+            (click)="splitMethod = 'PERCENT'"
+          >
+            Percentages
+          </button>
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="splitMethod === 'SHARES'"
+            (click)="splitMethod = 'SHARES'"
+          >
+            Shares / Weights
+          </button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label class="form-label">Merchant / Store</label>
+          <input
+            type="text"
+            class="form-input"
+            placeholder="e.g. Starbucks, Amazon, Uber"
+            [(ngModel)]="merchant"
+            (blur)="onTitleOrMerchantChange()"
+          />
+        </div>
+
+        <div class="form-group flex-1">
+          <label class="form-label">Receipt</label>
+          <input type="file" class="form-input file-input" (change)="onFileSelected($event)" accept="image/*,.pdf" />
+          <span class="upload-status" *ngIf="isUploading">Uploading...</span>
+          <span class="upload-success" *ngIf="receiptUrl">✓ Receipt attached</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Notes (Optional)</label>
+        <textarea
+          class="form-textarea"
+          rows="2"
+          placeholder="Add any extra notes or payment details..."
+          [(ngModel)]="notes"
+        ></textarea>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="close.emit()">Cancel</button>
+      <button type="button" class="btn btn-primary" (click)="submitExpense()" [disabled]="isSaving || isUploading">
+        <span class="material-symbols-outlined" *ngIf="!isSaving">check</span>
+        <span>{{ isSaving ? 'Saving...' : 'Save Expense' }}</span>
+      </button>
+    </div>
+  </div>
+</div>

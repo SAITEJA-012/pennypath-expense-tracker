@@ -1,0 +1,204 @@
+<div class="page-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Expense History</h1>
+      <p class="page-subtitle">Track, filter, and audit all personal and shared transactions.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" (click)="exportCsv()">
+        <span class="material-symbols-outlined">download</span>
+        <span>Export CSV</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter Card -->
+  <div class="card mb-6">
+    <div class="card-body">
+      <!-- Tabs -->
+      <div class="tab-pills mb-4">
+        <button
+          class="tab-btn"
+          [class.active]="filterTab === 'ALL'"
+          (click)="setTab('ALL')"
+        >
+          All Expenses
+        </button>
+        <button
+          class="tab-btn"
+          [class.active]="filterTab === 'PERSONAL'"
+          (click)="setTab('PERSONAL')"
+        >
+          Personal Only
+        </button>
+        <button
+          class="tab-btn"
+          [class.active]="filterTab === 'SHARED'"
+          (click)="setTab('SHARED')"
+        >
+          Shared Groups & Trips
+        </button>
+      </div>
+
+      <!-- Filter Controls Grid -->
+      <div class="filters-grid">
+        <div class="filter-item">
+          <input
+            type="text"
+            class="form-input"
+            placeholder="Search title, merchant..."
+            [(ngModel)]="searchQuery"
+            (keyup.enter)="loadExpenses()"
+          />
+        </div>
+
+        <div class="filter-item">
+          <select class="form-select" [(ngModel)]="selectedCategory" (change)="loadExpenses()">
+            <option [ngValue]="null">All Categories</option>
+            <option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</option>
+          </select>
+        </div>
+
+        <div class="filter-item">
+          <input
+            type="date"
+            class="form-input"
+            [(ngModel)]="startDate"
+            (change)="loadExpenses()"
+            placeholder="From Date"
+          />
+        </div>
+
+        <div class="filter-item">
+          <input
+            type="date"
+            class="form-input"
+            [(ngModel)]="endDate"
+            (change)="loadExpenses()"
+            placeholder="To Date"
+          />
+        </div>
+
+        <div class="filter-item flex-btn">
+          <button class="btn btn-secondary btn-sm" (click)="searchQuery=''; selectedCategory=null; startDate=''; endDate=''; loadExpenses()">
+            Reset
+          </button>
+          <button class="btn btn-primary btn-sm" (click)="loadExpenses()">
+            Apply
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Banner -->
+  <div class="summary-bar mb-4">
+    <span>Showing <strong>{{ expenses.length }}</strong> transactions</span>
+    <span class="sum-text">Total: <strong>₹{{ getTotalAmount() | number:'1.2-2' }}</strong></span>
+  </div>
+
+  <!-- Transactions Table -->
+  <div class="card">
+    <div class="card-body p-0">
+      <div *ngIf="isLoading" class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading expenses...</p>
+      </div>
+
+      <div *ngIf="!isLoading" class="table-container border-0">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Title / Description</th>
+              <th>Category</th>
+              <th>Date</th>
+              <th>Paid By</th>
+              <th>Group / Scope</th>
+              <th>Splits</th>
+              <th class="text-right">Amount</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let exp of expenses">
+              <td>
+                <div class="expense-meta">
+                  <span class="font-bold text-main">{{ exp.title }}</span>
+                  <span class="text-muted font-sm" *ngIf="exp.merchant">at {{ exp.merchant }}</span>
+                  <span class="text-muted font-sm italic" *ngIf="exp.notes">{{ exp.notes }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="badge badge-teal">{{ exp.category?.name || 'General' }}</span>
+              </td>
+              <td>{{ exp.date | date:'mediumDate' }}</td>
+              <td>
+                <span [class.font-bold]="exp.payer_id === authService.currentUser()?.id">
+                  {{ exp.payer?.full_name || 'You' }}
+                </span>
+              </td>
+              <td>
+                <span class="badge" [ngClass]="exp.group_id ? 'badge-blue' : (exp.trip_id ? 'badge-teal' : 'badge-gray')">
+                  {{ exp.group_id ? 'Group Split' : (exp.trip_id ? 'Trip Split' : 'Personal') }}
+                </span>
+              </td>
+              <td>
+                <div class="splits-preview">
+                  <span class="badge badge-lavender">
+                    {{ exp.split_method }} ({{ exp.splits.length }} people)
+                  </span>
+                </div>
+              </td>
+              <td class="text-right font-bold text-lg">
+                ₹{{ exp.amount | number:'1.2-2' }}
+              </td>
+              <td class="text-center">
+                <div class="action-buttons">
+                  <button
+                    *ngIf="exp.receipt_url"
+                    class="btn-icon-sm"
+                    title="View Receipt"
+                    (click)="viewReceipt(exp.receipt_url)"
+                  >
+                    <span class="material-symbols-outlined">receipt</span>
+                  </button>
+                  <button
+                    class="btn-icon-sm text-danger"
+                    title="Delete Expense"
+                    (click)="deleteExpense(exp.id)"
+                  >
+                    <span class="material-symbols-outlined">delete</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="expenses.length === 0">
+              <td colspan="8" class="text-center py-6 text-muted">
+                No expenses found matching the selected filters.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt Viewer Modal -->
+  <div class="modal-backdrop" *ngIf="showReceiptModal" (click)="showReceiptModal = false">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Receipt Attachment</h3>
+        <button class="close-btn" (click)="showReceiptModal = false">&times;</button>
+      </div>
+      <div class="modal-body text-center">
+        <img [src]="'http://localhost:8000' + receiptModalUrl" alt="Receipt Preview" class="receipt-preview-img" />
+      </div>
+      <div class="modal-footer">
+        <a [href]="'http://localhost:8000' + receiptModalUrl" target="_blank" class="btn btn-primary">Open in new tab</a>
+        <button class="btn btn-secondary" (click)="showReceiptModal = false">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

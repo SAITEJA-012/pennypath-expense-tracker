@@ -1,0 +1,112 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="brand-logo">
+        <span class="material-symbols-outlined">person_add</span>
+      </div>
+      <h2>Create Your Account</h2>
+      <p>Start tracking and sharing expenses seamlessly</p>
+    </div>
+
+    <!-- Error Alert -->
+    <div class="alert-box alert-error" *ngIf="errorMessage">
+      <span class="material-symbols-outlined">error</span>
+      <span>{{ errorMessage }}</span>
+    </div>
+
+    <form (ngSubmit)="register()" class="auth-form">
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label class="form-label">Full Name *</label>
+          <input
+            type="text"
+            class="form-input"
+            placeholder="e.g. Alice Sharma"
+            [(ngModel)]="fullName"
+            name="fullName"
+            required
+          />
+        </div>
+
+        <div class="form-group flex-1">
+          <label class="form-label">Username *</label>
+          <input
+            type="text"
+            class="form-input"
+            placeholder="e.g. alice"
+            [(ngModel)]="username"
+            name="username"
+            required
+          />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group flex-2">
+          <label class="form-label">Email Address *</label>
+          <input
+            type="email"
+            class="form-input"
+            placeholder="e.g. alice@example.com"
+            [(ngModel)]="email"
+            name="email"
+            required
+          />
+        </div>
+
+        <div class="form-group flex-1">
+          <label class="form-label">Currency</label>
+          <select class="form-select" [(ngModel)]="currencyCode" name="currencyCode">
+            <option value="INR">INR (₹)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label class="form-label">Password *</label>
+          <input
+            type="password"
+            class="form-input"
+            placeholder="Min. 6 chars"
+            [(ngModel)]="password"
+            name="password"
+            required
+          />
+        </div>
+
+        <div class="form-group flex-1">
+          <label class="form-label">Confirm Password *</label>
+          <input
+            type="password"
+            class="form-input"
+            placeholder="Repeat password"
+            [(ngModel)]="confirmPassword"
+            name="confirmPassword"
+            required
+          />
+        </div>
+      </div>
+
+      <div class="form-group mb-4">
+        <label class="checkbox-label">
+          <input type="checkbox" [(ngModel)]="agreeTerms" name="agreeTerms" required />
+          <span>I agree to the <a href="#" class="auth-link">Terms & Conditions</a> and Privacy Policy</span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block btn-lg" [disabled]="isLoading">
+        <span class="material-symbols-outlined" *ngIf="!isLoading">how_to_reg</span>
+        <span>{{ isLoading ? 'Creating Account...' : 'Create Account' }}</span>
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      <span>Already have an account?</span>
+      <a routerLink="/login" class="auth-link font-bold">Sign In</a>
+    </div>
+  </div>
+</div>

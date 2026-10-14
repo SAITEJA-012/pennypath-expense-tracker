@@ -1,0 +1,34 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import {
+  NaturalLanguageParseResult,
+  CategorizeResult,
+  SpendingInsightsResponse,
+  DuplicateCheckResult
+} from '../models/ai.model';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class AiService {
+  private readonly apiUrl = 'http://localhost:8000/api/ai';
+
+  constructor(private http: HttpClient) {}
+
+  parseNaturalLanguage(text: string): Observable<NaturalLanguageParseResult> {
+    return this.http.post<NaturalLanguageParseResult>(`${this.apiUrl}/parse`, { text });
+  }
+
+  categorize(title: string, merchant?: string, amount?: number): Observable<CategorizeResult> {
+    return this.http.post<CategorizeResult>(`${this.apiUrl}/categorize`, { title, merchant, amount });
+  }
+
+  getInsights(): Observable<SpendingInsightsResponse> {
+    return this.http.get<SpendingInsightsResponse>(`${this.apiUrl}/insights`);
+  }
+
+  checkDuplicate(title: string, amount: number, date: string, merchant?: string): Observable<DuplicateCheckResult> {
+    return this.http.post<DuplicateCheckResult>(`${this.apiUrl}/check-duplicate`, { title, amount, date, merchant });
+  }
+}

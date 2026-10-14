@@ -1,0 +1,61 @@
+.trip-banner-card {
+  border-left: 4px solid var(--secondary-blue);
+}
+
+.banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.banner-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.trip-hero-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-lg);
+  background: var(--secondary-blue-light);
+  color: var(--secondary-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+}
+
+.banner-title {
+  font-size: 1.5rem;
+}
+
+.banner-subtitle {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.trip-budget-section {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+}
+
+.budget-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.mt-2 { margin-top: 8px; }
+
+.bg-rose { background-color: var(--accent-rose); }
+.bg-amber { background-color: var(--accent-amber); }
+.bg-primary { background-color: var(--primary); }

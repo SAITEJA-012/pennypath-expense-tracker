@@ -1,0 +1,129 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Trips & Getaways</h1>
+      <p class="page-subtitle">Track shared expenses for vacations, road trips, and weekend outings.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="showCreateModal = true; errorMessage = ''">
+        <span class="material-symbols-outlined">flight_takeoff</span>
+        <span>Plan New Trip</span>
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading trips...</p>
+  </div>
+
+  <div *ngIf="!isLoading" class="grid-3">
+    <div *ngFor="let t of trips" class="card card-hover trip-card">
+      <div class="card-body">
+        <div class="trip-header">
+          <div class="trip-avatar">
+            <span class="material-symbols-outlined">explore</span>
+          </div>
+          <div class="trip-meta">
+            <h3 class="trip-name">{{ t.name }}</h3>
+            <span class="trip-dest" *ngIf="t.destination">
+              <span class="material-symbols-outlined font-sm">location_on</span>
+              {{ t.destination }}
+            </span>
+          </div>
+        </div>
+
+        <div class="trip-dates" *ngIf="t.start_date">
+          <span class="material-symbols-outlined font-sm">calendar_month</span>
+          <span>{{ t.start_date | date:'mediumDate' }} — {{ t.end_date ? (t.end_date | date:'mediumDate') : 'Ongoing' }}</span>
+        </div>
+
+        <div class="budget-badge-row">
+          <div class="budget-box" *ngIf="t.budget > 0">
+            <span class="budget-label">Trip Budget</span>
+            <span class="budget-val">₹{{ t.budget | number:'1.0-0' }}</span>
+          </div>
+          <span class="badge badge-teal">{{ t.participants.length }} Travelers</span>
+        </div>
+      </div>
+
+      <div class="card-footer trip-footer">
+        <span class="text-muted font-sm">Created {{ t.created_at | date:'mediumDate' }}</span>
+        <a [routerLink]="['/trips', t.id]" class="btn btn-sm btn-outline-primary">
+          <span>View Trip</span>
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="trips.length === 0" class="card empty-card">
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <span class="material-symbols-outlined">luggage</span>
+        </div>
+        <h3>No trips planned yet</h3>
+        <p class="text-muted">Start by creating your first vacation or shared getaway with friends.</p>
+        <button class="btn btn-primary mt-4" (click)="showCreateModal = true">Plan New Trip</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Trip Modal -->
+  <div class="modal-backdrop" *ngIf="showCreateModal" (click)="showCreateModal = false">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Plan a New Trip</h3>
+        <button class="close-btn" (click)="showCreateModal = false">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert-box alert-error" *ngIf="errorMessage">
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Trip Name *</label>
+          <input type="text" class="form-input" placeholder="e.g. Goa Beach Vacation 2025" [(ngModel)]="tripName" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label class="form-label">Destination</label>
+            <input type="text" class="form-input" placeholder="e.g. Goa, India" [(ngModel)]="destination" />
+          </div>
+
+          <div class="form-group flex-1">
+            <label class="form-label">Total Budget (₹)</label>
+            <input type="number" class="form-input font-bold" placeholder="e.g. 35000" [(ngModel)]="budget" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label class="form-label">Start Date</label>
+            <input type="date" class="form-input" [(ngModel)]="startDate" />
+          </div>
+
+          <div class="form-group flex-1">
+            <label class="form-label">End Date</label>
+            <input type="date" class="form-input" [(ngModel)]="endDate" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Link to Group (Optional)</label>
+          <select class="form-select" [(ngModel)]="groupId">
+            <option [ngValue]="null">Standalone Activity</option>
+            <option *ngFor="let g of groups" [value]="g.id">{{ g.name }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showCreateModal = false">Cancel</button>
+        <button class="btn btn-primary" (click)="createTrip()" [disabled]="isSaving || !tripName.trim()">
+          {{ isSaving ? 'Creating...' : 'Create Trip' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

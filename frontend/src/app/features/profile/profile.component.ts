@@ -1,0 +1,70 @@
+import { Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { AuthService } from '../../core/services/auth.service';
+import { User } from '../../core/models/user.model';
+
+@Component({
+  selector: 'app-profile',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './profile.component.html',
+  styleUrls: ['./profile.component.css']
+})
+export class ProfileComponent implements OnInit {
+  authService = inject(AuthService);
+
+  fullName = '';
+  currencyCode = 'INR';
+  newPassword = '';
+  confirmPassword = '';
+
+  isSaving = false;
+  successMessage = '';
+  errorMessage = '';
+
+  ngOnInit() {
+    const u = this.authService.currentUser();
+    if (u) {
+      this.fullName = u.full_name;
+      this.currencyCode = u.currency_code || 'INR';
+    }
+  }
+
+  saveProfile() {
+    if (!this.fullName.trim()) {
+      this.errorMessage = 'Full name cannot be empty';
+      return;
+    }
+
+    if (this.newPassword && this.newPassword !== this.confirmPassword) {
+      this.errorMessage = 'New passwords do not match';
+      return;
+    }
+
+    this.isSaving = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.authService.updateProfile({
+      full_name: this.fullName.trim(),
+      currency_code: this.currencyCode,
+      password: this.newPassword || undefined
+    }).subscribe({
+      next: () => {
+        this.isSaving = false;
+        this.successMessage = 'Profile updated successfully!';
+        this.newPassword = '';
+        this.confirmPassword = '';
+      },
+      error: err => {
+        this.isSaving = false;
+        this.errorMessage = err.error?.detail || 'Failed to update profile';
+      }
+    });
+  }
+
+  logout() {
+    this.authService.logout();
+  }
+}

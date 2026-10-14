@@ -1,0 +1,77 @@
+<aside class="main-sidebar">
+  <!-- Brand Logo -->
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <span class="material-symbols-outlined">account_balance_wallet</span>
+    </div>
+    <div class="brand-text">
+      <h2>Expense<span class="brand-accent">Mate</span></h2>
+      <span class="brand-sub">Smart Finance</span>
+    </div>
+  </div>
+
+  <!-- Navigation Links -->
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">OVERVIEW</div>
+
+    <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
+      <span class="material-symbols-outlined">dashboard</span>
+      <span>Dashboard</span>
+    </a>
+
+    <a routerLink="/expenses" routerLinkActive="active" class="nav-item">
+      <span class="material-symbols-outlined">receipt_long</span>
+      <span>My Expenses</span>
+    </a>
+
+    <div class="nav-section-title">COLLABORATION</div>
+
+    <a routerLink="/groups" routerLinkActive="active" class="nav-item">
+      <span class="material-symbols-outlined">groups</span>
+      <span>My Groups</span>
+    </a>
+
+    <a routerLink="/trips" routerLinkActive="active" class="nav-item">
+      <span class="material-symbols-outlined">flight_takeoff</span>
+      <span>Trips</span>
+    </a>
+
+    <a routerLink="/settlements" routerLinkActive="active" class="nav-item">
+      <span class="material-symbols-outlined">payments</span>
+      <span>Settlements</span>
+    </a>
+
+    <div class="nav-section-title">PLANNING & INSIGHTS</div>
+
+    <a routerLink="/budgets" routerLinkActive="active" class="nav-item">
+      <span class="material-symbols-outlined">savings</span>
+      <span>Budgets</span>
+    </a>
+
+    <a routerLink="/analytics" routerLinkActive="active" class="nav-item">
+      <span class="material-symbols-outlined">analytics</span>
+      <span>Reports & Analytics</span>
+    </a>
+
+    <a routerLink="/profile" routerLinkActive="active" class="nav-item">
+      <span class="material-symbols-outlined">manage_accounts</span>
+      <span>Profile & Settings</span>
+    </a>
+  </nav>
+
+  <!-- User info card & Logout in Footer -->
+  <div class="sidebar-footer">
+    <div class="user-chip" *ngIf="authService.currentUser() as user">
+      <div class="user-avatar">
+        {{ user.full_name ? user.full_name[0].toUpperCase() : 'U' }}
+      </div>
+      <div class="user-details">
+        <span class="user-name">{{ user.full_name }}</span>
+        <span class="user-handle">&#64;{{ user.username }}</span>
+      </div>
+      <button class="logout-btn" (click)="logout()" title="Logout">
+        <span class="material-symbols-outlined">logout</span>
+      </button>
+    </div>
+  </div>
+</aside>

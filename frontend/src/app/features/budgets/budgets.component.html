@@ -1,0 +1,156 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Budget Management</h1>
+      <p class="page-subtitle">Set monthly caps, monitor category limits, and prevent overspending.</p>
+    </div>
+    <div class="header-actions">
+      <input
+        type="month"
+        class="form-input month-picker"
+        [(ngModel)]="selectedMonth"
+        (change)="onMonthChange()"
+      />
+      <button class="btn btn-primary" (click)="openCreateModal()">
+        <span class="material-symbols-outlined">add</span>
+        <span>Set Budget Limit</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- AI Budget Suggestions Banner -->
+  <div class="card mb-6 ai-rec-card" *ngIf="insights && insights.budget_recommendations.length > 0">
+    <div class="card-body">
+      <div class="rec-header">
+        <span class="material-symbols-outlined text-purple">auto_awesome</span>
+        <h4>Smart Budget Recommendations (Based on past spending)</h4>
+      </div>
+      <div class="rec-chips">
+        <div *ngFor="let rec of insights.budget_recommendations" class="rec-chip">
+          <div>
+            <strong>{{ rec.category }}:</strong> Suggested ₹{{ rec.recommended_budget | number:'1.0-0' }}
+            <span class="text-muted font-sm">({{ rec.note }})</span>
+          </div>
+          <button class="btn btn-sm btn-outline-primary" (click)="applyAiRecommendation(rec)">
+            Apply
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading budgets for {{ selectedMonth }}...</p>
+  </div>
+
+  <!-- Budgets Grid -->
+  <div *ngIf="!isLoading" class="grid-3">
+    <div *ngFor="let b of budgets" class="card budget-card">
+      <div class="card-body">
+        <div class="budget-card-top">
+          <div class="budget-cat-info">
+            <span class="material-symbols-outlined budget-cat-icon">
+              {{ b.category ? b.category.icon : 'account_balance' }}
+            </span>
+            <div>
+              <h3 class="budget-cat-name">{{ b.category ? b.category.name : 'Overall Monthly Budget' }}</h3>
+              <span class="budget-period">{{ b.month_year }}</span>
+            </div>
+          </div>
+          <button class="btn-icon-sm text-danger" (click)="deleteBudget(b.id)" title="Delete Budget">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+        </div>
+
+        <div class="budget-metric-block">
+          <div class="metric-row">
+            <span class="text-muted font-sm">Spent:</span>
+            <span class="font-bold">₹{{ b.spent_amount | number:'1.2-2' }}</span>
+          </div>
+          <div class="metric-row">
+            <span class="text-muted font-sm">Limit:</span>
+            <span class="font-bold">₹{{ b.amount_limit | number:'1.2-2' }}</span>
+          </div>
+          <div class="metric-row">
+            <span class="text-muted font-sm">Remaining:</span>
+            <span class="font-bold" [class.text-rose]="b.spent_percentage > 100" [class.text-green]="b.spent_percentage <= 100">
+              ₹{{ b.remaining_amount | number:'1.2-2' }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-bar mt-4">
+          <div
+            class="progress-bar-fill"
+            [style.width.%]="b.spent_percentage"
+            [ngClass]="b.spent_percentage > 100 ? 'bg-rose' : (b.spent_percentage >= b.alert_threshold ? 'bg-amber' : 'bg-primary')"
+          ></div>
+        </div>
+
+        <div class="progress-labels mt-2">
+          <span class="font-sm" [class.text-rose]="b.spent_percentage > 100">
+            {{ b.spent_percentage }}% used
+          </span>
+          <span class="badge" [ngClass]="b.spent_percentage > 100 ? 'badge-rose' : (b.spent_percentage >= b.alert_threshold ? 'badge-amber' : 'badge-green')">
+            {{ b.spent_percentage > 100 ? 'Exceeded' : (b.spent_percentage >= b.alert_threshold ? 'Near Limit' : 'On Track') }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="budgets.length === 0" class="card empty-card">
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <span class="material-symbols-outlined">savings</span>
+        </div>
+        <h3>No budgets set for {{ selectedMonth }}</h3>
+        <p class="text-muted">Set an overall monthly limit or category caps to track your spending habits.</p>
+        <button class="btn btn-primary mt-4" (click)="openCreateModal()">Set Budget Limit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Budget Modal -->
+  <div class="modal-backdrop" *ngIf="showModal" (click)="showModal = false">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Set Budget Limit for {{ selectedMonth }}</h3>
+        <button class="close-btn" (click)="showModal = false">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert-box alert-error" *ngIf="errorMessage">
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-select" [(ngModel)]="formCategoryId">
+            <option [ngValue]="null">Overall Total Monthly Budget</option>
+            <option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Budget Limit (₹) *</label>
+          <input type="number" class="form-input font-bold" placeholder="e.g. 10000" [(ngModel)]="formLimit" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Alert Threshold (%)</label>
+          <input type="number" class="form-input" placeholder="80" [(ngModel)]="formThreshold" min="50" max="100" />
+          <span class="stat-subtext mt-1">Get an alert when spending crosses this percentage.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showModal = false">Cancel</button>
+        <button class="btn btn-primary" (click)="saveBudget()" [disabled]="isSaving || !formLimit">
+          {{ isSaving ? 'Saving...' : 'Save Budget' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,139 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Settlement Center</h1>
+      <p class="page-subtitle">Confirmed payments and transaction history between group members.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="openRecordModal()">
+        <span class="material-symbols-outlined">payments</span>
+        <span>Record Settlement</span>
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading settlement history...</p>
+  </div>
+
+  <div *ngIf="!isLoading" class="card">
+    <div class="card-header">
+      <h3>Confirmed Settlements & Transfers</h3>
+      <span class="badge badge-green">{{ settlements.length }} Transactions</span>
+    </div>
+    <div class="card-body p-0">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>From (Payer)</th>
+            <th></th>
+            <th>To (Payee)</th>
+            <th>Group / Scope</th>
+            <th>Method & Note</th>
+            <th>Date Settled</th>
+            <th class="text-right">Amount</th>
+            <th class="text-center">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of settlements">
+            <td>
+              <span class="font-bold" [class.text-primary]="s.payer_id === authService.currentUser()?.id">
+                {{ s.payer?.full_name || 'User ' + s.payer_id }}
+                {{ s.payer_id === authService.currentUser()?.id ? ' (You)' : '' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <span class="material-symbols-outlined text-muted">arrow_forward</span>
+            </td>
+            <td>
+              <span class="font-bold" [class.text-primary]="s.payee_id === authService.currentUser()?.id">
+                {{ s.payee?.full_name || 'User ' + s.payee_id }}
+                {{ s.payee_id === authService.currentUser()?.id ? ' (You)' : '' }}
+              </span>
+            </td>
+            <td>
+              <span class="badge badge-gray">{{ s.group_id ? 'Group' : 'Direct' }}</span>
+            </td>
+            <td>
+              <div class="method-info">
+                <span class="font-sm">{{ s.payment_method || 'UPI / Cash' }}</span>
+                <span class="font-sm text-muted italic" *ngIf="s.proof_note">{{ s.proof_note }}</span>
+              </div>
+            </td>
+            <td>{{ s.settled_at | date:'mediumDate' }}</td>
+            <td class="text-right font-bold text-lg text-green">
+              ₹{{ s.amount | number:'1.2-2' }}
+            </td>
+            <td class="text-center">
+              <span class="badge badge-green">✓ {{ s.status }}</span>
+            </td>
+          </tr>
+
+          <tr *ngIf="settlements.length === 0">
+            <td colspan="8" class="text-center py-6 text-muted">
+              No settlements recorded yet. Use the "Record Settlement" button to log payments between friends!
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Record Settlement Modal -->
+  <div class="modal-backdrop" *ngIf="showModal" (click)="showModal = false">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Record a Settlement Payment</h3>
+        <button class="close-btn" (click)="showModal = false">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert-box alert-error" *ngIf="errorMessage">
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Related Group (Optional)</label>
+          <select class="form-select" [(ngModel)]="selectedGroupId" (change)="onGroupChange()">
+            <option [ngValue]="null">Direct / Any Group</option>
+            <option *ngFor="let g of groups" [value]="g.id">{{ g.name }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Recipient (Paid To) *</label>
+          <select class="form-select" [(ngModel)]="payeeId">
+            <option *ngFor="let p of availablePayees" [value]="p.id">{{ p.name }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Amount Paid (₹) *</label>
+          <input type="number" class="form-input font-bold" placeholder="0.00" [(ngModel)]="amount" min="1" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Payment Channel</label>
+          <select class="form-select" [(ngModel)]="paymentMethod">
+            <option value="UPI (Google Pay, PhonePe, Paytm)">UPI (Google Pay, PhonePe, Paytm)</option>
+            <option value="Cash in Hand">Cash in Hand</option>
+            <option value="Bank Account Transfer">Bank Account Transfer</option>
+            <option value="Credit / Debit Card">Credit / Debit Card</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Reference / Note (Optional)</label>
+          <input type="text" class="form-input" placeholder="e.g. Transaction ID, UPI Ref" [(ngModel)]="proofNote" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showModal = false">Cancel</button>
+        <button class="btn btn-success" (click)="saveSettlement()" [disabled]="isSaving || !amount">
+          {{ isSaving ? 'Saving...' : 'Record Payment' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

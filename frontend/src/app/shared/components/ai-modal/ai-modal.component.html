@@ -1,0 +1,106 @@
+<div class="modal-backdrop" (click)="close.emit()">
+  <div class="modal-dialog" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title-area">
+        <span class="material-symbols-outlined ai-sparkle">auto_awesome</span>
+        <h3>AI Natural Language Expense Entry</h3>
+      </div>
+      <button class="close-btn" (click)="close.emit()">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <p class="modal-intro">
+        Simply type your expense in plain English. ExpenseMate will automatically identify the amount, category, merchant, and date!
+      </p>
+
+      <!-- Sample chips -->
+      <div class="sample-pills">
+        <span class="sample-label">Try:</span>
+        <button
+          type="button"
+          *ngFor="let s of samples"
+          class="sample-pill"
+          (click)="setSample(s)"
+        >
+          {{ s }}
+        </button>
+      </div>
+
+      <!-- Input box -->
+      <div class="input-container">
+        <input
+          type="text"
+          class="form-input ai-input"
+          placeholder="e.g. Spent ₹550 on dinner yesterday at KFC..."
+          [(ngModel)]="inputText"
+          (keyup.enter)="parseText()"
+        />
+        <button class="btn btn-primary" (click)="parseText()" [disabled]="isAnalyzing || !inputText.trim()">
+          <span class="material-symbols-outlined" *ngIf="!isAnalyzing">psychology</span>
+          <span>{{ isAnalyzing ? 'Analyzing...' : 'Parse' }}</span>
+        </button>
+      </div>
+
+      <!-- Error message -->
+      <div class="alert-box alert-error" *ngIf="errorMessage">
+        <span class="material-symbols-outlined">error</span>
+        <span>{{ errorMessage }}</span>
+      </div>
+
+      <!-- Parsed Preview Card -->
+      <div class="parsed-card" *ngIf="parsedResult">
+        <div class="parsed-header">
+          <div class="confidence-badge">
+            <span class="material-symbols-outlined">verified</span>
+            <span>{{ (parsedResult.confidence * 100).toFixed(0) }}% AI Confidence</span>
+          </div>
+          <span class="parsed-badge">Preview</span>
+        </div>
+
+        <div class="parsed-grid">
+          <div class="parsed-item">
+            <span class="parsed-label">Title</span>
+            <span class="parsed-value">{{ parsedResult.title }}</span>
+          </div>
+
+          <div class="parsed-item">
+            <span class="parsed-label">Amount</span>
+            <span class="parsed-value text-primary font-bold">
+              ₹{{ parsedResult.amount || '0.00' }}
+            </span>
+          </div>
+
+          <div class="parsed-item">
+            <span class="parsed-label">Category</span>
+            <span class="parsed-value badge badge-teal">
+              {{ parsedResult.category_name || 'Other' }}
+            </span>
+          </div>
+
+          <div class="parsed-item">
+            <span class="parsed-label">Date</span>
+            <span class="parsed-value">{{ parsedResult.date || 'Today' }}</span>
+          </div>
+
+          <div class="parsed-item" *ngIf="parsedResult.merchant">
+            <span class="parsed-label">Merchant</span>
+            <span class="parsed-value">{{ parsedResult.merchant }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="close.emit()">Cancel</button>
+      <button
+        type="button"
+        class="btn btn-success"
+        (click)="confirmAndSave()"
+        [disabled]="isSaving || !parsedResult || !parsedResult.amount"
+      >
+        <span class="material-symbols-outlined" *ngIf="!isSaving">check_circle</span>
+        <span>{{ isSaving ? 'Saving...' : 'Confirm & Save Expense' }}</span>
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,155 @@
+<div class="page-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">My Groups</h1>
+      <p class="page-subtitle">Collaborate with roommates, friends, and family on shared expenses.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" (click)="showJoinModal = true; errorMessage = ''">
+        <span class="material-symbols-outlined">key</span>
+        <span>Join with Code</span>
+      </button>
+      <button class="btn btn-primary" (click)="showCreateModal = true; errorMessage = ''">
+        <span class="material-symbols-outlined">add</span>
+        <span>Create Group</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading groups...</p>
+  </div>
+
+  <!-- Groups Grid -->
+  <div *ngIf="!isLoading" class="grid-3">
+    <div *ngFor="let g of groups" class="card card-hover group-card">
+      <div class="card-body">
+        <div class="group-header">
+          <div class="group-avatar">
+            <span class="material-symbols-outlined">diversity_3</span>
+          </div>
+          <div class="group-title-wrap">
+            <h3 class="group-name">{{ g.name }}</h3>
+            <span class="badge badge-teal">Code: {{ g.invite_code }}</span>
+          </div>
+        </div>
+
+        <p class="group-desc" *ngIf="g.description">{{ g.description }}</p>
+        <p class="group-desc italic" *ngIf="!g.description">No description provided</p>
+
+        <!-- Member Avatars Preview -->
+        <div class="members-preview">
+          <div class="avatar-stack">
+            <div
+              *ngFor="let m of g.members.slice(0, 4)"
+              class="mini-avatar"
+              [title]="m.user.full_name"
+            >
+              {{ m.user.full_name[0] }}
+            </div>
+            <div *ngIf="g.members.length > 4" class="mini-avatar more-avatar">
+              +{{ g.members.length - 4 }}
+            </div>
+          </div>
+          <span class="member-count">{{ g.members.length }} members</span>
+        </div>
+      </div>
+
+      <div class="card-footer group-footer">
+        <span class="date-text">Created {{ g.created_at | date:'mediumDate' }}</span>
+        <a [routerLink]="['/groups', g.id]" class="btn btn-sm btn-outline-primary">
+          <span>Open Group</span>
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="groups.length === 0" class="card empty-card">
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <span class="material-symbols-outlined">groups</span>
+        </div>
+        <h3>No groups yet</h3>
+        <p class="text-muted">Create a group for trips, roommates, or shared events, or join with an invite code.</p>
+        <div class="empty-actions">
+          <button class="btn btn-primary" (click)="showCreateModal = true">Create Group</button>
+          <button class="btn btn-outline" (click)="showJoinModal = true">Join with Code</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Group Modal -->
+  <div class="modal-backdrop" *ngIf="showCreateModal" (click)="showCreateModal = false">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Create New Group</h3>
+        <button class="close-btn" (click)="showCreateModal = false">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert-box alert-error" *ngIf="errorMessage">
+          <span>{{ errorMessage }}</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Group Name *</label>
+          <input
+            type="text"
+            class="form-input"
+            placeholder="e.g. Goa Trip 2025, Apartment 402, Friday Dinners"
+            [(ngModel)]="newGroupName"
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description (Optional)</label>
+          <textarea
+            class="form-textarea"
+            rows="3"
+            placeholder="What is this group for?"
+            [(ngModel)]="newGroupDesc"
+          ></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showCreateModal = false">Cancel</button>
+        <button class="btn btn-primary" (click)="createGroup()" [disabled]="isSubmitting || !newGroupName.trim()">
+          {{ isSubmitting ? 'Creating...' : 'Create Group' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Join Group Modal -->
+  <div class="modal-backdrop" *ngIf="showJoinModal" (click)="showJoinModal = false">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Join Group with Invite Code</h3>
+        <button class="close-btn" (click)="showJoinModal = false">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert-box alert-error" *ngIf="errorMessage">
+          <span>{{ errorMessage }}</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Invite Code</label>
+          <input
+            type="text"
+            class="form-input font-bold"
+            placeholder="e.g. GOA2025 or paste code"
+            [(ngModel)]="inviteCodeToJoin"
+          />
+          <span class="stat-subtext mt-1">Ask any member of the group for their 8-character invite code.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showJoinModal = false">Cancel</button>
+        <button class="btn btn-primary" (click)="joinGroup()" [disabled]="isSubmitting || !inviteCodeToJoin.trim()">
+          {{ isSubmitting ? 'Joining...' : 'Join Group' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

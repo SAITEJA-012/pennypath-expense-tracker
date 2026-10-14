@@ -1,0 +1,286 @@
+<div class="page-container" *ngIf="trip">
+  <!-- Trip Banner -->
+  <div class="card mb-6 trip-banner-card">
+    <div class="card-body">
+      <div class="banner-top">
+        <div class="banner-info">
+          <div class="trip-hero-icon">
+            <span class="material-symbols-outlined">flight_takeoff</span>
+          </div>
+          <div>
+            <h1 class="banner-title">{{ trip.name }}</h1>
+            <p class="banner-subtitle">
+              <span class="material-symbols-outlined font-sm">location_on</span>
+              {{ trip.destination || 'Unspecified destination' }} &bull;
+              {{ trip.start_date | date:'mediumDate' }} — {{ trip.end_date ? (trip.end_date | date:'mediumDate') : 'Ongoing' }}
+            </p>
+          </div>
+        </div>
+
+        <div class="banner-actions">
+          <button class="btn btn-primary" (click)="showAddExpenseModal = true; errorMessage = ''">
+            <span class="material-symbols-outlined">add</span>
+            <span>Add Trip Expense</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Budget Progress & Spending -->
+      <div class="trip-budget-section" *ngIf="balances">
+        <div class="budget-labels">
+          <span>Spent: <strong>₹{{ balances.total_spending | number:'1.2-2' }}</strong></span>
+          <span>Budget: <strong>₹{{ trip.budget | number:'1.2-2' }}</strong></span>
+          <span class="text-muted font-sm">
+            Remaining: <strong>₹{{ ((trip.budget || 0) - balances.total_spending) | number:'1.2-2' }}</strong>
+          </span>
+        </div>
+        <div class="progress-bar mt-2">
+          <div
+            class="progress-bar-fill"
+            [style.width.%]="getBudgetProgressPct()"
+            [ngClass]="getBudgetProgressPct() > 90 ? 'bg-rose' : (getBudgetProgressPct() > 70 ? 'bg-amber' : 'bg-primary')"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="card-footer tab-footer">
+      <div class="tab-list">
+        <button
+          class="tab-link"
+          [class.active]="activeTab === 'BALANCES'"
+          (click)="activeTab = 'BALANCES'"
+        >
+          <span class="material-symbols-outlined">balance</span>
+          <span>Trip Balances & Settlements</span>
+        </button>
+        <button
+          class="tab-link"
+          [class.active]="activeTab === 'EXPENSES'"
+          (click)="activeTab = 'EXPENSES'"
+        >
+          <span class="material-symbols-outlined">receipt_long</span>
+          <span>Trip Expenses ({{ expenses.length }})</span>
+        </button>
+        <button
+          class="tab-link"
+          [class.active]="activeTab === 'TRAVELERS'"
+          (click)="activeTab = 'TRAVELERS'"
+        >
+          <span class="material-symbols-outlined">group</span>
+          <span>Travelers ({{ trip.participants.length }})</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1: BALANCES -->
+  <div *ngIf="activeTab === 'BALANCES' && balances">
+    <!-- Transfers -->
+    <div class="card mb-6" *ngIf="balances.suggested_transfers.length > 0">
+      <div class="card-header">
+        <h3>Suggested Trip Settlements (Min Cash Flow)</h3>
+      </div>
+      <div class="card-body">
+        <div class="transfer-list">
+          <div *ngFor="let t of balances.suggested_transfers" class="transfer-card">
+            <div class="transfer-flow">
+              <span class="person debtor">{{ t.payer_name }}</span>
+              <div class="flow-indicator">
+                <span class="flow-amount">₹{{ t.amount | number:'1.2-2' }}</span>
+                <span class="material-symbols-outlined flow-arrow">arrow_forward</span>
+              </div>
+              <span class="person creditor">{{ t.payee_name }}</span>
+            </div>
+
+            <button class="btn btn-sm btn-success" (click)="openSettleModal(t)">
+              <span class="material-symbols-outlined">check_circle</span>
+              <span>Mark as Settled</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Member Balances -->
+    <div class="card">
+      <div class="card-header">
+        <h3>Trip Member Balances</h3>
+      </div>
+      <div class="card-body p-0">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Traveler</th>
+              <th class="text-right">Total Paid</th>
+              <th class="text-right">Allocated Share</th>
+              <th class="text-right">Net Balance</th>
+              <th class="text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let mb of balances.member_balances">
+              <td>
+                <span class="font-bold">{{ mb.full_name }}</span>
+              </td>
+              <td class="text-right">₹{{ mb.total_paid | number:'1.2-2' }}</td>
+              <td class="text-right">₹{{ mb.total_allocated | number:'1.2-2' }}</td>
+              <td class="text-right font-bold text-lg" [ngClass]="mb.net_balance > 0 ? 'text-green' : (mb.net_balance < 0 ? 'text-rose' : 'text-muted')">
+                {{ mb.net_balance > 0 ? '+' : '' }}₹{{ mb.net_balance | number:'1.2-2' }}
+              </td>
+              <td class="text-center">
+                <span class="badge" [ngClass]="mb.net_balance > 0 ? 'badge-green' : (mb.net_balance < 0 ? 'badge-rose' : 'badge-gray')">
+                  {{ mb.net_balance > 0 ? 'Receives' : (mb.net_balance < 0 ? 'Owes' : 'Settled') }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: EXPENSES -->
+  <div *ngIf="activeTab === 'EXPENSES'">
+    <div class="card">
+      <div class="card-body p-0">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Date</th>
+              <th>Payer</th>
+              <th class="text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let e of expenses">
+              <td>
+                <span class="font-bold">{{ e.title }}</span>
+                <span class="text-muted font-sm d-block" *ngIf="e.merchant">{{ e.merchant }}</span>
+              </td>
+              <td><span class="badge badge-teal">{{ e.category?.name }}</span></td>
+              <td>{{ e.date | date:'mediumDate' }}</td>
+              <td><strong>{{ e.payer?.full_name }}</strong></td>
+              <td class="text-right font-bold">₹{{ e.amount | number:'1.2-2' }}</td>
+            </tr>
+            <tr *ngIf="expenses.length === 0">
+              <td colspan="5" class="text-center py-6 text-muted">No expenses logged for this trip yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: TRAVELERS -->
+  <div *ngIf="activeTab === 'TRAVELERS'">
+    <div class="card">
+      <div class="card-body p-0">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Traveler</th>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Joined Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of trip.participants">
+              <td><strong>{{ p.user.full_name }}</strong></td>
+              <td>&#64;{{ p.user.username }}</td>
+              <td>{{ p.user.email }}</td>
+              <td>{{ p.joined_at | date:'mediumDate' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Trip Expense -->
+  <div class="modal-backdrop" *ngIf="showAddExpenseModal" (click)="showAddExpenseModal = false">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Add Expense to {{ trip.name }}</h3>
+        <button class="close-btn" (click)="showAddExpenseModal = false">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert-box alert-error" *ngIf="errorMessage">
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Expense Title *</label>
+          <input type="text" class="form-input" placeholder="e.g. Resort Booking, Dinner at shack, Taxi" [(ngModel)]="expenseTitle" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label class="form-label">Amount (₹) *</label>
+            <input type="number" class="form-input font-bold" placeholder="0.00" [(ngModel)]="expenseAmount" />
+          </div>
+
+          <div class="form-group flex-1">
+            <label class="form-label">Paid By</label>
+            <select class="form-select" [(ngModel)]="expensePayerId">
+              <option *ngFor="let p of trip.participants" [value]="p.user_id">{{ p.user.full_name }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label class="form-label">Category</label>
+            <select class="form-select" [(ngModel)]="expenseCategoryId">
+              <option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</option>
+            </select>
+          </div>
+
+          <div class="form-group flex-1">
+            <label class="form-label">Split Method</label>
+            <select class="form-select" [(ngModel)]="expenseSplitMethod">
+              <option value="EQUAL">Split Equally</option>
+              <option value="EXACT">Custom Exact</option>
+              <option value="PERCENT">Percentages</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showAddExpenseModal = false">Cancel</button>
+        <button class="btn btn-primary" (click)="submitExpense()" [disabled]="isSaving || !expenseTitle.trim() || !expenseAmount">
+          {{ isSaving ? 'Saving...' : 'Add Trip Expense' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settle Modal -->
+  <div class="modal-backdrop" *ngIf="showSettleModal" (click)="showSettleModal = false">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Record Trip Settlement</h3>
+        <button class="close-btn" (click)="showSettleModal = false">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="font-sm mb-4">
+          Record that <strong>{{ settlePayerName }}</strong> paid <strong>₹{{ settleAmount }}</strong> to <strong>{{ settlePayeeName }}</strong>.
+        </p>
+        <div class="form-group">
+          <label class="form-label">Amount (₹)</label>
+          <input type="number" class="form-input font-bold" [(ngModel)]="settleAmount" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showSettleModal = false">Cancel</button>
+        <button class="btn btn-success" (click)="submitSettlement()" [disabled]="isSaving">
+          Confirm Settlement
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,96 @@
+import { Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { GroupService } from '../../../core/services/group.service';
+import { Group } from '../../../core/models/group.model';
+
+@Component({
+  selector: 'app-group-list',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink],
+  templateUrl: './group-list.component.html',
+  styleUrls: ['./group-list.component.css']
+})
+export class GroupListComponent implements OnInit {
+  private groupService = inject(GroupService);
+
+  groups: Group[] = [];
+  isLoading = true;
+
+  // Modals
+  showCreateModal = false;
+  showJoinModal = false;
+
+  newGroupName = '';
+  newGroupDesc = '';
+  inviteCodeToJoin = '';
+
+  isSubmitting = false;
+  errorMessage = '';
+
+  ngOnInit() {
+    this.loadGroups();
+  }
+
+  loadGroups() {
+    this.isLoading = true;
+    this.groupService.getGroups().subscribe({
+      next: data => {
+        this.groups = data;
+        this.isLoading = false;
+      },
+      error: () => this.isLoading = false
+    });
+  }
+
+  createGroup() {
+    if (!this.newGroupName.trim()) {
+      this.errorMessage = 'Please provide a group name';
+      return;
+    }
+
+    this.isSubmitting = true;
+    this.errorMessage = '';
+
+    this.groupService.createGroup({
+      name: this.newGroupName.trim(),
+      description: this.newGroupDesc.trim() || undefined
+    }).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.showCreateModal = false;
+        this.newGroupName = '';
+        this.newGroupDesc = '';
+        this.loadGroups();
+      },
+      error: err => {
+        this.isSubmitting = false;
+        this.errorMessage = err.error?.detail || 'Failed to create group';
+      }
+    });
+  }
+
+  joinGroup() {
+    if (!this.inviteCodeToJoin.trim()) {
+      this.errorMessage = 'Please enter an invite code';
+      return;
+    }
+
+    this.isSubmitting = true;
+    this.errorMessage = '';
+
+    this.groupService.joinGroupByCode(this.inviteCodeToJoin.trim()).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.showJoinModal = false;
+        this.inviteCodeToJoin = '';
+        this.loadGroups();
+      },
+      error: err => {
+        this.isSubmitting = false;
+        this.errorMessage = err.error?.detail || 'Invalid invitation code';
+      }
+    });
+  }
+}

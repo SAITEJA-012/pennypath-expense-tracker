@@ -1,0 +1,8 @@
+.method-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.text-green { color: #059669 !important; }
+.text-primary { color: var(--primary) !important; }
+.italic { font-style: italic; }

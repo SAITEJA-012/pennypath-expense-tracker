@@ -1,0 +1,34 @@
+import { Component, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterOutlet } from '@angular/router';
+import { AuthService } from './core/services/auth.service';
+import { SidebarComponent } from './shared/components/sidebar/sidebar.component';
+import { NavbarComponent } from './shared/components/navbar/navbar.component';
+import { QuickAddModalComponent } from './shared/components/quick-add-modal/quick-add-modal.component';
+import { AiModalComponent } from './shared/components/ai-modal/ai-modal.component';
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterOutlet,
+    SidebarComponent,
+    NavbarComponent,
+    QuickAddModalComponent,
+    AiModalComponent
+  ],
+  templateUrl: './app.html',
+  styleUrl: './app.css'
+})
+export class App {
+  authService = inject(AuthService);
+
+  showQuickAddModal = false;
+  showAiModal = false;
+
+  onExpenseCreated() {
+    // Optionally trigger refresh across components
+    window.location.reload();
+  }
+}

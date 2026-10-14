@@ -1,0 +1,75 @@
+<header class="top-navbar">
+  <!-- Search bar -->
+  <div class="search-container">
+    <span class="material-symbols-outlined search-icon">search</span>
+    <input
+      type="text"
+      placeholder="Search expenses, merchants, groups..."
+      class="search-input"
+      (keyup.enter)="onSearch($event)"
+    />
+  </div>
+
+  <!-- Actions -->
+  <div class="navbar-actions">
+    <!-- AI Natural Language Button -->
+    <button class="btn btn-outline-primary btn-sm" (click)="openAiEntry.emit()" title="Natural language expense entry">
+      <span class="material-symbols-outlined">auto_awesome</span>
+      <span>AI Magic Entry</span>
+    </button>
+
+    <!-- Quick Add Expense Button -->
+    <button class="btn btn-primary btn-sm" (click)="openAddExpense.emit()">
+      <span class="material-symbols-outlined">add</span>
+      <span>Add Expense</span>
+    </button>
+
+    <!-- Notifications dropdown -->
+    <div class="notification-wrapper">
+      <button class="btn-icon icon-btn" (click)="toggleNotifications()" title="Notifications">
+        <span class="material-symbols-outlined">notifications</span>
+        <span class="notif-badge" *ngIf="notificationService.unreadCount() > 0">
+          {{ notificationService.unreadCount() }}
+        </span>
+      </button>
+
+      <!-- Dropdown menu -->
+      <div class="notif-dropdown" *ngIf="showNotifications">
+        <div class="notif-header">
+          <h4>Notifications</h4>
+          <button class="text-btn" (click)="markAllRead()">Mark all as read</button>
+        </div>
+
+        <div class="notif-list">
+          <div
+            *ngFor="let n of notificationService.notifications()"
+            class="notif-item"
+            [class.unread]="!n.is_read"
+            (click)="onNotificationClick(n)"
+          >
+            <div class="notif-icon-circle">
+              <span class="material-symbols-outlined">
+                {{ n.type === 'EXPENSE' ? 'receipt' : n.type === 'SETTLEMENT' ? 'payments' : 'info' }}
+              </span>
+            </div>
+            <div class="notif-content">
+              <span class="notif-title">{{ n.title }}</span>
+              <p class="notif-msg">{{ n.message }}</p>
+              <span class="notif-time">{{ n.created_at | date:'short' }}</span>
+            </div>
+          </div>
+
+          <div *ngIf="notificationService.notifications().length === 0" class="notif-empty">
+            <span class="material-symbols-outlined">notifications_off</span>
+            <p>No notifications yet</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Currency Badge -->
+    <div class="currency-tag" *ngIf="authService.currentUser() as user">
+      {{ user.currency_code || 'INR' }}
+    </div>
+  </div>
+</header>

@@ -1,0 +1,34 @@
+<!-- Logged-in full layout -->
+<div class="app-layout" *ngIf="authService.isAuthenticated()">
+  <app-sidebar></app-sidebar>
+
+  <div class="main-content-wrapper">
+    <app-navbar
+      (openAddExpense)="showQuickAddModal = true"
+      (openAiEntry)="showAiModal = true"
+    ></app-navbar>
+
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>
+
+<!-- Logged-out layout (Login, Register, Forgot Password) -->
+<div *ngIf="!authService.isAuthenticated()">
+  <router-outlet></router-outlet>
+</div>
+
+<!-- Global Quick Add Expense Modal -->
+<app-quick-add-modal
+  *ngIf="showQuickAddModal"
+  (close)="showQuickAddModal = false"
+  (expenseCreated)="onExpenseCreated()"
+></app-quick-add-modal>
+
+<!-- Global AI Magic Entry Modal -->
+<app-ai-modal
+  *ngIf="showAiModal"
+  (close)="showAiModal = false"
+  (expenseCreated)="onExpenseCreated()"
+></app-ai-modal>

@@ -1,0 +1,104 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Profile & Settings</h1>
+      <p class="page-subtitle">Manage your personal information, currency preference, and security.</p>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Profile Edit Card -->
+    <div class="card">
+      <div class="card-header">
+        <h3>Personal Details</h3>
+      </div>
+      <div class="card-body">
+        <div class="alert-box alert-error" *ngIf="errorMessage">
+          <span>{{ errorMessage }}</span>
+        </div>
+        <div class="alert-box alert-success" *ngIf="successMessage">
+          <span>{{ successMessage }}</span>
+        </div>
+
+        <form (ngSubmit)="saveProfile()">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" class="form-input" [(ngModel)]="fullName" name="fullName" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Preferred Currency</label>
+            <select class="form-select" [(ngModel)]="currencyCode" name="currencyCode">
+              <option value="INR">INR (₹) - Indian Rupee</option>
+              <option value="USD">USD ($) - US Dollar</option>
+              <option value="EUR">EUR (€) - Euro</option>
+              <option value="GBP">GBP (£) - British Pound</option>
+            </select>
+          </div>
+
+          <div class="divider my-4"></div>
+
+          <h4 class="mb-3">Security & Password</h4>
+
+          <div class="form-group">
+            <label class="form-label">New Password (leave blank to keep current)</label>
+            <input type="password" class="form-input" placeholder="••••••••" [(ngModel)]="newPassword" name="newPassword" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Confirm New Password</label>
+            <input type="password" class="form-input" placeholder="••••••••" [(ngModel)]="confirmPassword" name="confirmPassword" />
+          </div>
+
+          <button type="submit" class="btn btn-primary" [disabled]="isSaving">
+            {{ isSaving ? 'Saving Changes...' : 'Save Profile Changes' }}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Account Overview Card -->
+    <div class="card" *ngIf="authService.currentUser() as user">
+      <div class="card-header">
+        <h3>Account Overview</h3>
+      </div>
+      <div class="card-body">
+        <div class="profile-hero">
+          <div class="profile-avatar-lg">
+            {{ user.full_name[0] }}
+          </div>
+          <div>
+            <h3>{{ user.full_name }}</h3>
+            <span class="text-muted">&#64;{{ user.username }}</span>
+          </div>
+        </div>
+
+        <div class="account-details-list mt-4">
+          <div class="detail-item">
+            <span class="text-muted">User ID:</span>
+            <strong>#{{ user.id }}</strong>
+          </div>
+          <div class="detail-item">
+            <span class="text-muted">Email:</span>
+            <strong>{{ user.email }}</strong>
+          </div>
+          <div class="detail-item">
+            <span class="text-muted">Account Status:</span>
+            <span class="badge badge-green">Active</span>
+          </div>
+          <div class="detail-item">
+            <span class="text-muted">Member Since:</span>
+            <span>{{ user.created_at | date:'mediumDate' }}</span>
+          </div>
+        </div>
+
+        <div class="divider my-4"></div>
+
+        <button class="btn btn-danger btn-block" (click)="logout()">
+          <span class="material-symbols-outlined">logout</span>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

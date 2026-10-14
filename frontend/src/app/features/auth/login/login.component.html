@@ -1,0 +1,79 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="brand-logo">
+        <span class="material-symbols-outlined">account_balance_wallet</span>
+      </div>
+      <h2>Welcome Back</h2>
+      <p>Log in to manage your personal & group expenses</p>
+    </div>
+
+    <!-- Error Banner -->
+    <div class="alert-box alert-error" *ngIf="errorMessage">
+      <span class="material-symbols-outlined">error</span>
+      <span>{{ errorMessage }}</span>
+    </div>
+
+    <form (ngSubmit)="login()" class="auth-form">
+      <div class="form-group">
+        <label class="form-label">Username or Email</label>
+        <div class="input-icon-wrap">
+          <span class="material-symbols-outlined input-icon">person</span>
+          <input
+            type="text"
+            class="form-input with-icon"
+            placeholder="e.g. alice or alice@example.com"
+            [(ngModel)]="username"
+            name="username"
+            required
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="label-row">
+          <label class="form-label">Password</label>
+          <a routerLink="/forgot-password" class="auth-link font-sm">Forgot password?</a>
+        </div>
+        <div class="input-icon-wrap">
+          <span class="material-symbols-outlined input-icon">lock</span>
+          <input
+            type="password"
+            class="form-input with-icon"
+            placeholder="••••••••"
+            [(ngModel)]="password"
+            name="password"
+            required
+          />
+        </div>
+      </div>
+
+      <div class="form-row justify-between mb-4">
+        <label class="checkbox-label">
+          <input type="checkbox" [(ngModel)]="rememberMe" name="rememberMe" />
+          <span>Remember me</span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block btn-lg" [disabled]="isLoading">
+        <span class="material-symbols-outlined" *ngIf="!isLoading">login</span>
+        <span>{{ isLoading ? 'Logging in...' : 'Sign In' }}</span>
+      </button>
+    </form>
+
+    <!-- Quick Demo Accounts Switcher -->
+    <div class="demo-box">
+      <span class="demo-title">Quick Demo Login (Password123!):</span>
+      <div class="demo-chips">
+        <button type="button" class="demo-chip" (click)="fillDemo('alice')">Alice (Admin)</button>
+        <button type="button" class="demo-chip" (click)="fillDemo('bob')">Bob</button>
+        <button type="button" class="demo-chip" (click)="fillDemo('charlie')">Charlie</button>
+      </div>
+    </div>
+
+    <div class="auth-footer">
+      <span>Don't have an account?</span>
+      <a routerLink="/register" class="auth-link font-bold">Create account</a>
+    </div>
+  </div>
+</div>

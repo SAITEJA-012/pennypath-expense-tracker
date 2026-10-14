@@ -1,0 +1,75 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { Expense, ExpenseCategory, ExpenseCreatePayload } from '../models/expense.model';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ExpenseService {
+  private readonly apiUrl = 'http://localhost:8000/api/expenses';
+
+  constructor(private http: HttpClient) {}
+
+  getCategories(): Observable<ExpenseCategory[]> {
+    return this.http.get<ExpenseCategory[]>(`${this.apiUrl}/categories`);
+  }
+
+  createCategory(payload: { name: string; icon?: string; color?: string }): Observable<ExpenseCategory> {
+    return this.http.post<ExpenseCategory>(`${this.apiUrl}/categories`, payload);
+  }
+
+  getExpenses(filters?: {
+    groupId?: number;
+    tripId?: number;
+    categoryId?: number;
+    startDate?: string;
+    endDate?: string;
+    search?: string;
+    personalOnly?: boolean;
+    skip?: number;
+    limit?: number;
+  }): Observable<Expense[]> {
+    let params = new HttpParams();
+    if (filters?.groupId) params = params.set('group_id', filters.groupId);
+    if (filters?.tripId) params = params.set('trip_id', filters.tripId);
+    if (filters?.categoryId) params = params.set('category_id', filters.categoryId);
+    if (filters?.startDate) params = params.set('start_date', filters.startDate);
+    if (filters?.endDate) params = params.set('end_date', filters.endDate);
+    if (filters?.search) params = params.set('search', filters.search);
+    if (filters?.personalOnly) params = params.set('personal_only', true);
+    if (filters?.skip !== undefined) params = params.set('skip', filters.skip);
+    if (filters?.limit !== undefined) params = params.set('limit', filters.limit);
+
+    return this.http.get<Expense[]>(this.apiUrl, { params });
+  }
+
+  getExpense(id: number): Observable<Expense> {
+    return this.http.get<Expense>(`${this.apiUrl}/${id}`);
+  }
+
+  createExpense(payload: ExpenseCreatePayload): Observable<Expense> {
+    return this.http.post<Expense>(this.apiUrl, payload);
+  }
+
+  updateExpense(id: number, payload: Partial<ExpenseCreatePayload>): Observable<Expense> {
+    return this.http.put<Expense>(`${this.apiUrl}/${id}`, payload);
+  }
+
+  deleteExpense(id: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/${id}`);
+  }
+
+  uploadReceipt(file: File): Observable<{ receipt_url: string; filename: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<{ receipt_url: string; filename: string }>(`${this.apiUrl}/upload-receipt`, formData);
+  }
+
+  exportCsvUrl(groupId?: number, tripId?: number): string {
+    let url = `${this.apiUrl}/export/csv`;
+    if (groupId) url += `?group_id=${groupId}`;
+    else if (tripId) url += `?trip_id=${tripId}`;
+    return url;
+  }
+}

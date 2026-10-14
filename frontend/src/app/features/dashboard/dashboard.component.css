@@ -1,0 +1,143 @@
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.page-title {
+  font-size: 1.625rem;
+  letter-spacing: -0.02em;
+}
+
+.page-subtitle {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.mb-6 { margin-bottom: 24px; }
+.p-0 { padding: 0 !important; }
+.border-0 { border: none !important; }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+.py-6 { padding-top: 24px; padding-bottom: 24px; }
+
+.bg-teal-light { background: #f0fdfa; }
+.text-teal { color: #0d9488; }
+.bg-blue-light { background: #f0f9ff; }
+.text-blue { color: #0284c7; }
+.bg-rose-light { background: #fff1f2; }
+.text-rose { color: #e11d48; }
+.bg-green-light { background: #ecfdf5; }
+.text-green { color: #059669; }
+.text-purple { color: #8b5cf6; }
+.font-sm { font-size: 16px; }
+
+.link-primary {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+.link-primary:hover {
+  text-decoration: underline;
+}
+
+.ai-banner {
+  background: linear-gradient(135deg, #faf5ff 0%, #f0fdfa 100%);
+  border: 1px solid #e9d5ff;
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+}
+
+.ai-banner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.ai-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-title h4 {
+  font-size: 1rem;
+}
+
+.ai-insights-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.insight-pill {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--border-color);
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+.insight-pill.warning {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.insight-pill .material-symbols-outlined {
+  font-size: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.chart-wrapper {
+  height: 280px;
+  position: relative;
+}
+
+.expense-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.expense-name {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.expense-merchant {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.loading-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #e2e8f0;
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 16px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
