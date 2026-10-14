@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
+import { ThemeService, ThemeMode } from '../../core/services/theme.service';
 import { User } from '../../core/models/user.model';
 
 @Component({
@@ -13,6 +14,7 @@ import { User } from '../../core/models/user.model';
 })
 export class ProfileComponent implements OnInit {
   authService = inject(AuthService);
+  themeService = inject(ThemeService);
 
   fullName = '';
   currencyCode = 'INR';
@@ -62,6 +64,10 @@ export class ProfileComponent implements OnInit {
         this.errorMessage = err.error?.detail || 'Failed to update profile';
       }
     });
+  }
+
+  setTheme(mode: ThemeMode) {
+    this.themeService.setTheme(mode);
   }
 
   logout() {

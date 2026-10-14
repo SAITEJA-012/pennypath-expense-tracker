@@ -24,6 +24,18 @@
       <span>Add Expense</span>
     </button>
 
+    <!-- Theme Mode Toggle Button -->
+    <button
+      class="btn-icon icon-btn theme-toggle-btn"
+      (click)="themeService.toggleTheme()"
+      [title]="themeService.currentTheme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+      aria-label="Toggle theme"
+    >
+      <span class="material-symbols-outlined">
+        {{ themeService.currentTheme() === 'dark' ? 'light_mode' : 'dark_mode' }}
+      </span>
+    </button>
+
     <!-- Notifications dropdown -->
     <div class="notification-wrapper">
       <button class="btn-icon icon-btn" (click)="toggleNotifications()" title="Notifications">

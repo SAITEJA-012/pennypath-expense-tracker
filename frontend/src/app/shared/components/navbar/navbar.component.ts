@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-navbar',
@@ -14,6 +15,7 @@ import { NotificationService } from '../../../core/services/notification.service
 export class NavbarComponent implements OnInit {
   authService = inject(AuthService);
   notificationService = inject(NotificationService);
+  themeService = inject(ThemeService);
   private router = inject(Router);
 
   @Output() openAddExpense = new EventEmitter<void>();

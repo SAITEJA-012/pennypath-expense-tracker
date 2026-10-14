@@ -38,6 +38,51 @@
 
           <div class="divider my-4"></div>
 
+          <h4 class="mb-3">Appearance & Theme</h4>
+          <p class="text-muted text-sm mb-3">Choose your preferred visual mode for ExpenseMate.</p>
+
+          <div class="theme-picker-grid mb-4">
+            <button
+              type="button"
+              class="theme-card"
+              [class.active]="themeService.currentTheme() === 'light'"
+              (click)="setTheme('light')"
+            >
+              <div class="theme-preview light-preview">
+                <div class="preview-sidebar"></div>
+                <div class="preview-body">
+                  <div class="preview-line-short"></div>
+                  <div class="preview-line"></div>
+                </div>
+              </div>
+              <div class="theme-meta">
+                <span class="material-symbols-outlined theme-icon">light_mode</span>
+                <span class="theme-label">Notion Light</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              class="theme-card"
+              [class.active]="themeService.currentTheme() === 'dark'"
+              (click)="setTheme('dark')"
+            >
+              <div class="theme-preview dark-preview">
+                <div class="preview-sidebar"></div>
+                <div class="preview-body">
+                  <div class="preview-line-short"></div>
+                  <div class="preview-line"></div>
+                </div>
+              </div>
+              <div class="theme-meta">
+                <span class="material-symbols-outlined theme-icon">dark_mode</span>
+                <span class="theme-label">Notion Dark</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="divider my-4"></div>
+
           <h4 class="mb-3">Security & Password</h4>
 
           <div class="form-group">

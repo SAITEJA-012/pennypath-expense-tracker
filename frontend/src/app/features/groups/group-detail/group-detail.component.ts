@@ -13,7 +13,7 @@ import { GroupBalanceSummary, SuggestedTransfer } from '../../../core/models/set
 @Component({
   selector: 'app-group-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './group-detail.component.html',
   styleUrls: ['./group-detail.component.css']
 })
