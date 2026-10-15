@@ -2,18 +2,19 @@
   <!-- Brand Logo -->
   <div class="sidebar-brand">
     <a routerLink="/dashboard" class="brand-link" title="ExpenseMate Dashboard">
-      <img
-        *ngIf="themeService.currentTheme() === 'light'"
-        src="assets/images/logo.png"
-        alt="ExpenseMate Logo"
-        class="brand-logo-img"
-      />
-      <img
-        *ngIf="themeService.currentTheme() === 'dark'"
-        src="assets/images/logo-dark.png"
-        alt="ExpenseMate Logo"
-        class="brand-logo-img"
-      />
+      <div class="brand-emblem-wrap">
+        <img
+          src="assets/images/logo-icon.png"
+          alt="ExpenseMate Emblem"
+          class="brand-emblem-img"
+        />
+      </div>
+      <div class="brand-text-wrap">
+        <div class="brand-title">
+          <span class="brand-expense">Expense</span><span class="brand-mate">Mate</span>
+        </div>
+        <span class="brand-tagline">YOUR FINANCIAL PARTNER</span>
+      </div>
     </a>
   </div>
 
