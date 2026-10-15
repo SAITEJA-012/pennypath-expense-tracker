@@ -38,7 +38,7 @@
 
     <!-- Notifications dropdown -->
     <div class="notification-wrapper">
-      <button class="btn-icon icon-btn" (click)="toggleNotifications()" title="Notifications">
+      <button class="btn-icon icon-btn" (click)="toggleNotifications($event)" title="Notifications">
         <span class="material-symbols-outlined">notifications</span>
         <span class="notif-badge" *ngIf="notificationService.unreadCount() > 0">
           {{ notificationService.unreadCount() }}

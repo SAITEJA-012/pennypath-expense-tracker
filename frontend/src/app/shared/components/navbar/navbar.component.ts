@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, inject, OnInit } from '@angular/core';
+import { Component, EventEmitter, Output, inject, OnInit, HostListener, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
@@ -17,6 +17,7 @@ export class NavbarComponent implements OnInit {
   notificationService = inject(NotificationService);
   themeService = inject(ThemeService);
   private router = inject(Router);
+  private elementRef = inject(ElementRef);
 
   @Output() openAddExpense = new EventEmitter<void>();
   @Output() openAiEntry = new EventEmitter<void>();
@@ -27,8 +28,21 @@ export class NavbarComponent implements OnInit {
     this.notificationService.loadNotifications().subscribe();
   }
 
-  toggleNotifications() {
+  toggleNotifications(event?: MouseEvent) {
+    if (event) {
+      event.stopPropagation();
+    }
     this.showNotifications = !this.showNotifications;
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    if (!this.showNotifications) return;
+    const target = event.target as HTMLElement;
+    const wrapper = this.elementRef.nativeElement.querySelector('.notification-wrapper');
+    if (wrapper && !wrapper.contains(target)) {
+      this.showNotifications = false;
+    }
   }
 
   markAllRead() {
