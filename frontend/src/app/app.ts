@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet } from '@angular/router';
+import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { InactivityService } from './core/services/inactivity.service';
 import { SidebarService } from './core/services/sidebar.service';
@@ -15,6 +15,8 @@ import { AiModalComponent } from './shared/components/ai-modal/ai-modal.componen
   imports: [
     CommonModule,
     RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
     SidebarComponent,
     NavbarComponent,
     QuickAddModalComponent,
@@ -32,7 +34,6 @@ export class App {
   showAiModal = false;
 
   onExpenseCreated() {
-    // Optionally trigger refresh across components
     window.location.reload();
   }
 }

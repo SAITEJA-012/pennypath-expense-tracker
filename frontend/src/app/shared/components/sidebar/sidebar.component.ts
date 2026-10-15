@@ -21,6 +21,12 @@ export class SidebarComponent {
     this.sidebarService.toggle();
   }
 
+  onNavClick() {
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      this.sidebarService.closeMobile();
+    }
+  }
+
   logout() {
     this.authService.logout();
   }

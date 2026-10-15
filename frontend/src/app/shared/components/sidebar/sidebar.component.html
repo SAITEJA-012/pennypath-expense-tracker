@@ -1,4 +1,4 @@
-<aside class="main-sidebar" [class.collapsed]="sidebarService.collapsed()">
+<aside class="main-sidebar" [class.collapsed]="sidebarService.collapsed()" [class.mobile-open]="sidebarService.mobileOpen()">
   <!-- Brand Logo & Interactive Toggle -->
   <div class="sidebar-brand">
     <div
@@ -22,6 +22,16 @@
         <span class="brand-tagline">YOUR FINANCIAL PARTNER</span>
       </div>
     </div>
+
+    <!-- Mobile Drawer Close Button (Visible only on mobile screen drawer) -->
+    <button
+      type="button"
+      class="mobile-sidebar-close-btn"
+      (click)="sidebarService.closeMobile()"
+      title="Close navigation menu"
+    >
+      <span class="material-symbols-outlined">close</span>
+    </button>
   </div>
 
   <!-- Navigation Links -->
@@ -29,12 +39,12 @@
     <div class="nav-section-title" *ngIf="!sidebarService.collapsed()">OVERVIEW</div>
     <div class="nav-divider" *ngIf="sidebarService.collapsed()"></div>
 
-    <a routerLink="/dashboard" routerLinkActive="active" class="nav-item" title="Dashboard">
+    <a routerLink="/dashboard" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Dashboard">
       <span class="material-symbols-outlined">dashboard</span>
       <span class="nav-label" *ngIf="!sidebarService.collapsed()">Dashboard</span>
     </a>
 
-    <a routerLink="/expenses" routerLinkActive="active" class="nav-item" title="My Expenses">
+    <a routerLink="/expenses" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="My Expenses">
       <span class="material-symbols-outlined">receipt_long</span>
       <span class="nav-label" *ngIf="!sidebarService.collapsed()">My Expenses</span>
     </a>
@@ -42,17 +52,17 @@
     <div class="nav-section-title" *ngIf="!sidebarService.collapsed()">COLLABORATION</div>
     <div class="nav-divider" *ngIf="sidebarService.collapsed()"></div>
 
-    <a routerLink="/groups" routerLinkActive="active" class="nav-item" title="My Groups">
+    <a routerLink="/groups" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="My Groups">
       <span class="material-symbols-outlined">groups</span>
       <span class="nav-label" *ngIf="!sidebarService.collapsed()">My Groups</span>
     </a>
 
-    <a routerLink="/trips" routerLinkActive="active" class="nav-item" title="Trips">
+    <a routerLink="/trips" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Trips">
       <span class="material-symbols-outlined">flight_takeoff</span>
       <span class="nav-label" *ngIf="!sidebarService.collapsed()">Trips</span>
     </a>
 
-    <a routerLink="/settlements" routerLinkActive="active" class="nav-item" title="Settlements">
+    <a routerLink="/settlements" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Settlements">
       <span class="material-symbols-outlined">payments</span>
       <span class="nav-label" *ngIf="!sidebarService.collapsed()">Settlements</span>
     </a>
@@ -60,17 +70,17 @@
     <div class="nav-section-title" *ngIf="!sidebarService.collapsed()">PLANNING & INSIGHTS</div>
     <div class="nav-divider" *ngIf="sidebarService.collapsed()"></div>
 
-    <a routerLink="/budgets" routerLinkActive="active" class="nav-item" title="Budgets">
+    <a routerLink="/budgets" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Budgets">
       <span class="material-symbols-outlined">savings</span>
       <span class="nav-label" *ngIf="!sidebarService.collapsed()">Budgets</span>
     </a>
 
-    <a routerLink="/analytics" routerLinkActive="active" class="nav-item" title="Reports & Analytics">
+    <a routerLink="/analytics" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Reports & Analytics">
       <span class="material-symbols-outlined">analytics</span>
       <span class="nav-label" *ngIf="!sidebarService.collapsed()">Reports & Analytics</span>
     </a>
 
-    <a routerLink="/profile" routerLinkActive="active" class="nav-item" title="Profile & Settings">
+    <a routerLink="/profile" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Profile & Settings">
       <span class="material-symbols-outlined">manage_accounts</span>
       <span class="nav-label" *ngIf="!sidebarService.collapsed()">Profile & Settings</span>
     </a>

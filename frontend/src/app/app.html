@@ -2,6 +2,13 @@
 <div class="app-layout" [class.sidebar-collapsed]="sidebarService.collapsed()" *ngIf="authService.isAuthenticated()">
   <app-sidebar></app-sidebar>
 
+  <!-- Mobile Backdrop Overlay (Dark blur when slide-out drawer is open) -->
+  <div
+    class="mobile-sidebar-backdrop"
+    *ngIf="sidebarService.mobileOpen()"
+    (click)="sidebarService.closeMobile()"
+  ></div>
+
   <div class="main-content-wrapper">
     <app-navbar
       (openAddExpense)="showQuickAddModal = true"
@@ -11,6 +18,29 @@
     <main class="page-content">
       <router-outlet></router-outlet>
     </main>
+
+    <!-- Mobile Bottom Navigation Bar (Visible only on mobile devices <= 768px) -->
+    <nav class="mobile-bottom-nav">
+      <a routerLink="/dashboard" routerLinkActive="active" class="bottom-nav-item">
+        <span class="material-symbols-outlined">dashboard</span>
+        <span>Home</span>
+      </a>
+      <a routerLink="/expenses" routerLinkActive="active" class="bottom-nav-item">
+        <span class="material-symbols-outlined">receipt_long</span>
+        <span>Expenses</span>
+      </a>
+      <button class="bottom-nav-add-btn" (click)="showQuickAddModal = true" title="Quick Add Expense">
+        <span class="material-symbols-outlined">add</span>
+      </button>
+      <a routerLink="/groups" routerLinkActive="active" class="bottom-nav-item">
+        <span class="material-symbols-outlined">groups</span>
+        <span>Groups</span>
+      </a>
+      <button class="bottom-nav-item" (click)="sidebarService.toggleMobile()" title="Open full menu">
+        <span class="material-symbols-outlined">menu</span>
+        <span>Menu</span>
+      </button>
+    </nav>
   </div>
 </div>
 

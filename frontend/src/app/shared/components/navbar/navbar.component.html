@@ -1,4 +1,14 @@
 <header class="top-navbar">
+  <!-- Mobile Menu Button (Visible only on mobile devices) -->
+  <button
+    type="button"
+    class="mobile-menu-btn"
+    (click)="sidebarService.toggleMobile()"
+    title="Open Navigation Menu"
+  >
+    <span class="material-symbols-outlined">menu</span>
+  </button>
+
   <!-- Search bar with Live Dropdown -->
   <div class="search-container">
     <span class="material-symbols-outlined search-icon">search</span>
