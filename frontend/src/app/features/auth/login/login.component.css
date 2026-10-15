@@ -4,16 +4,16 @@
   align-items: center;
   justify-content: center;
   background-color: var(--bg-page);
-  padding: 24px;
+  padding: 16px;
   position: relative;
 }
 
 .auth-theme-toggle {
   position: absolute;
-  top: 24px;
-  right: 24px;
-  width: 42px;
-  height: 42px;
+  top: 20px;
+  right: 20px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   border: 1px solid var(--border-color);
   background-color: var(--bg-card);
@@ -33,40 +33,61 @@
 
 .auth-card {
   width: 100%;
-  max-width: 440px;
+  max-width: 380px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
-  padding: 36px 32px;
+  padding: 24px 22px;
+  transition: all 0.25s ease;
 }
 
 .auth-header {
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 16px;
 }
 
 .brand-logo-wrap {
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
 }
 
 .auth-logo-img {
-  height: 54px;
+  height: 42px;
   max-width: 100%;
   object-fit: contain;
 }
 
 .auth-header h2 {
-  font-size: 1.5rem;
-  margin-bottom: 6px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin-bottom: 3px;
+  letter-spacing: -0.01em;
 }
 
 .auth-header p {
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
+}
+
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.form-input {
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  border-radius: var(--radius-md);
 }
 
 .input-icon-wrap {
@@ -75,15 +96,15 @@
 
 .input-icon {
   position: absolute;
-  left: 12px;
+  left: 10px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-light);
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .with-icon {
-  padding-left: 40px;
+  padding-left: 36px;
 }
 
 .label-row {
@@ -100,14 +121,14 @@
   text-decoration: underline;
 }
 
-.font-sm { font-size: 0.8rem; }
+.font-sm { font-size: 0.775rem; }
 .font-bold { font-weight: 700; }
 
 .checkbox-label {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
   cursor: pointer;
 }
@@ -116,8 +137,14 @@
   width: 100%;
 }
 
+.btn-lg {
+  padding: 10px 18px;
+  font-size: 0.925rem;
+  border-radius: var(--radius-md);
+}
+
 .mb-4 {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .justify-between {
@@ -125,35 +152,44 @@
 }
 
 .demo-box {
-  background: #f8fafc;
+  background: var(--bg-hover);
   border: 1px dashed var(--border-color);
   border-radius: var(--radius-md);
-  padding: 12px;
-  margin-top: 24px;
+  padding: 10px 12px;
+  margin-top: 14px;
   text-align: center;
+}
+
+:host-context(.dark) .demo-box,
+html.dark .demo-box,
+body.dark .demo-box {
+  background: rgba(30, 41, 59, 0.45);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .demo-title {
   display: block;
-  font-size: 0.725rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: var(--text-light);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .demo-chips {
   display: flex;
   gap: 6px;
   justify-content: center;
+  flex-wrap: wrap;
 }
 
 .demo-chip {
-  background: white;
+  background: var(--bg-card);
   border: 1px solid var(--border-color);
-  padding: 4px 10px;
+  padding: 3px 8px;
   border-radius: 6px;
-  font-size: 0.75rem;
+  font-size: 0.725rem;
   font-weight: 600;
   color: var(--text-main);
   cursor: pointer;
@@ -168,11 +204,33 @@
 
 .auth-footer {
   text-align: center;
-  margin-top: 24px;
-  font-size: 0.875rem;
+  margin-top: 14px;
+  font-size: 0.825rem;
   color: var(--text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+
+.alert-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+  margin-bottom: 12px;
+}
+
+.alert-warning {
+  background-color: var(--accent-amber-light);
+  color: var(--accent-amber);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.alert-error {
+  background-color: var(--accent-rose-light);
+  color: var(--accent-rose);
+  border: 1px solid rgba(244, 63, 94, 0.25);
 }

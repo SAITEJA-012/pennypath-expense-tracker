@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { InactivityService } from './core/services/inactivity.service';
+import { SidebarService } from './core/services/sidebar.service';
 import { SidebarComponent } from './shared/components/sidebar/sidebar.component';
 import { NavbarComponent } from './shared/components/navbar/navbar.component';
 import { QuickAddModalComponent } from './shared/components/quick-add-modal/quick-add-modal.component';
@@ -25,6 +26,7 @@ import { AiModalComponent } from './shared/components/ai-modal/ai-modal.componen
 export class App {
   authService = inject(AuthService);
   inactivityService = inject(InactivityService);
+  sidebarService = inject(SidebarService);
 
   showQuickAddModal = false;
   showAiModal = false;

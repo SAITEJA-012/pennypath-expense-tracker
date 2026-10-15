@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { SidebarService } from '../../../core/services/sidebar.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -14,6 +15,11 @@ import { ThemeService } from '../../../core/services/theme.service';
 export class SidebarComponent {
   authService = inject(AuthService);
   themeService = inject(ThemeService);
+  sidebarService = inject(SidebarService);
+
+  toggleSidebar() {
+    this.sidebarService.toggle();
+  }
 
   logout() {
     this.authService.logout();

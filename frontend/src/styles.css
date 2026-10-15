@@ -125,7 +125,7 @@ h1, h2, h3, h4, h5, h6 {
   bottom: 0;
   left: 0;
   z-index: 40;
-  transition: transform 0.2s ease, background-color 0.25s ease, border-color 0.25s ease;
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s ease, background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .main-content-wrapper {
@@ -134,6 +134,15 @@ h1, h2, h3, h4, h5, h6 {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.app-layout.sidebar-collapsed .main-sidebar {
+  width: 76px;
+}
+
+.app-layout.sidebar-collapsed .main-content-wrapper {
+  margin-left: 76px;
 }
 
 .top-navbar {

@@ -1,5 +1,5 @@
 <!-- Logged-in full layout -->
-<div class="app-layout" *ngIf="authService.isAuthenticated()">
+<div class="app-layout" [class.sidebar-collapsed]="sidebarService.collapsed()" *ngIf="authService.isAuthenticated()">
   <app-sidebar></app-sidebar>
 
   <div class="main-content-wrapper">

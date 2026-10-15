@@ -1,7 +1,13 @@
-<aside class="main-sidebar">
-  <!-- Brand Logo -->
+<aside class="main-sidebar" [class.collapsed]="sidebarService.collapsed()">
+  <!-- Brand Logo & Interactive Toggle -->
   <div class="sidebar-brand">
-    <a routerLink="/dashboard" class="brand-link" title="ExpenseMate Dashboard">
+    <div
+      class="brand-interactive"
+      (click)="toggleSidebar()"
+      [title]="sidebarService.collapsed() ? 'Click logo to expand sidebar' : 'Click logo to collapse sidebar'"
+      role="button"
+      tabindex="0"
+    >
       <div class="brand-emblem-wrap">
         <img
           src="assets/images/logo-icon.png"
@@ -9,71 +15,83 @@
           class="brand-emblem-img"
         />
       </div>
-      <div class="brand-text-wrap">
+      <div class="brand-text-wrap" *ngIf="!sidebarService.collapsed()">
         <div class="brand-title">
           <span class="brand-expense">Expense</span><span class="brand-mate">Mate</span>
         </div>
         <span class="brand-tagline">YOUR FINANCIAL PARTNER</span>
       </div>
-    </a>
+      <button
+        type="button"
+        *ngIf="!sidebarService.collapsed()"
+        class="sidebar-toggle-btn"
+        (click)="$event.stopPropagation(); toggleSidebar()"
+        title="Collapse sidebar"
+      >
+        <span class="material-symbols-outlined">menu_open</span>
+      </button>
+    </div>
   </div>
 
   <!-- Navigation Links -->
   <nav class="sidebar-nav">
-    <div class="nav-section-title">OVERVIEW</div>
+    <div class="nav-section-title" *ngIf="!sidebarService.collapsed()">OVERVIEW</div>
+    <div class="nav-divider" *ngIf="sidebarService.collapsed()"></div>
 
-    <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
+    <a routerLink="/dashboard" routerLinkActive="active" class="nav-item" title="Dashboard">
       <span class="material-symbols-outlined">dashboard</span>
-      <span>Dashboard</span>
+      <span class="nav-label" *ngIf="!sidebarService.collapsed()">Dashboard</span>
     </a>
 
-    <a routerLink="/expenses" routerLinkActive="active" class="nav-item">
+    <a routerLink="/expenses" routerLinkActive="active" class="nav-item" title="My Expenses">
       <span class="material-symbols-outlined">receipt_long</span>
-      <span>My Expenses</span>
+      <span class="nav-label" *ngIf="!sidebarService.collapsed()">My Expenses</span>
     </a>
 
-    <div class="nav-section-title">COLLABORATION</div>
+    <div class="nav-section-title" *ngIf="!sidebarService.collapsed()">COLLABORATION</div>
+    <div class="nav-divider" *ngIf="sidebarService.collapsed()"></div>
 
-    <a routerLink="/groups" routerLinkActive="active" class="nav-item">
+    <a routerLink="/groups" routerLinkActive="active" class="nav-item" title="My Groups">
       <span class="material-symbols-outlined">groups</span>
-      <span>My Groups</span>
+      <span class="nav-label" *ngIf="!sidebarService.collapsed()">My Groups</span>
     </a>
 
-    <a routerLink="/trips" routerLinkActive="active" class="nav-item">
+    <a routerLink="/trips" routerLinkActive="active" class="nav-item" title="Trips">
       <span class="material-symbols-outlined">flight_takeoff</span>
-      <span>Trips</span>
+      <span class="nav-label" *ngIf="!sidebarService.collapsed()">Trips</span>
     </a>
 
-    <a routerLink="/settlements" routerLinkActive="active" class="nav-item">
+    <a routerLink="/settlements" routerLinkActive="active" class="nav-item" title="Settlements">
       <span class="material-symbols-outlined">payments</span>
-      <span>Settlements</span>
+      <span class="nav-label" *ngIf="!sidebarService.collapsed()">Settlements</span>
     </a>
 
-    <div class="nav-section-title">PLANNING & INSIGHTS</div>
+    <div class="nav-section-title" *ngIf="!sidebarService.collapsed()">PLANNING & INSIGHTS</div>
+    <div class="nav-divider" *ngIf="sidebarService.collapsed()"></div>
 
-    <a routerLink="/budgets" routerLinkActive="active" class="nav-item">
+    <a routerLink="/budgets" routerLinkActive="active" class="nav-item" title="Budgets">
       <span class="material-symbols-outlined">savings</span>
-      <span>Budgets</span>
+      <span class="nav-label" *ngIf="!sidebarService.collapsed()">Budgets</span>
     </a>
 
-    <a routerLink="/analytics" routerLinkActive="active" class="nav-item">
+    <a routerLink="/analytics" routerLinkActive="active" class="nav-item" title="Reports & Analytics">
       <span class="material-symbols-outlined">analytics</span>
-      <span>Reports & Analytics</span>
+      <span class="nav-label" *ngIf="!sidebarService.collapsed()">Reports & Analytics</span>
     </a>
 
-    <a routerLink="/profile" routerLinkActive="active" class="nav-item">
+    <a routerLink="/profile" routerLinkActive="active" class="nav-item" title="Profile & Settings">
       <span class="material-symbols-outlined">manage_accounts</span>
-      <span>Profile & Settings</span>
+      <span class="nav-label" *ngIf="!sidebarService.collapsed()">Profile & Settings</span>
     </a>
   </nav>
 
   <!-- User info card & Logout in Footer -->
   <div class="sidebar-footer">
     <div class="user-chip" *ngIf="authService.currentUser() as user">
-      <div class="user-avatar">
+      <div class="user-avatar" [title]="user.full_name + ' (@' + user.username + ')'">
         {{ user.full_name ? user.full_name[0].toUpperCase() : 'U' }}
       </div>
-      <div class="user-details">
+      <div class="user-details" *ngIf="!sidebarService.collapsed()">
         <span class="user-name">{{ user.full_name }}</span>
         <span class="user-handle">&#64;{{ user.username }}</span>
       </div>
