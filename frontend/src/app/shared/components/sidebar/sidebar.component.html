@@ -21,15 +21,6 @@
         </div>
         <span class="brand-tagline">YOUR FINANCIAL PARTNER</span>
       </div>
-      <button
-        type="button"
-        *ngIf="!sidebarService.collapsed()"
-        class="sidebar-toggle-btn"
-        (click)="$event.stopPropagation(); toggleSidebar()"
-        title="Collapse sidebar"
-      >
-        <span class="material-symbols-outlined">menu_open</span>
-      </button>
     </div>
   </div>
 

@@ -84,25 +84,6 @@
   margin-top: 2px;
 }
 
-.sidebar-toggle-btn {
-  margin-left: auto;
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  transition: all 0.15s ease;
-}
-
-.sidebar-toggle-btn:hover {
-  background: var(--bg-hover);
-  color: var(--primary);
-}
 
 /* Dark mode enhancements for brand emblem */
 :host-context(.dark) .brand-emblem-wrap,

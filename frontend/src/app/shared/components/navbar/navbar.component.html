@@ -1,16 +1,6 @@
 <header class="top-navbar">
-  <div class="navbar-left-section">
-    <button
-      class="sidebar-toggle-action-btn"
-      (click)="sidebarService.toggle()"
-      [title]="sidebarService.collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-      type="button"
-    >
-      <span class="material-symbols-outlined">{{ sidebarService.collapsed() ? 'menu' : 'menu_open' }}</span>
-    </button>
-
-    <!-- Search bar with Live Dropdown -->
-    <div class="search-container">
+  <!-- Search bar with Live Dropdown -->
+  <div class="search-container">
     <span class="material-symbols-outlined search-icon">search</span>
     <input
       type="text"
@@ -101,7 +91,6 @@
       </div>
     </div>
   </div>
-</div>
 
   <!-- Actions -->
   <div class="navbar-actions">

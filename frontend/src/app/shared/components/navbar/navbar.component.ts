@@ -5,7 +5,6 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ThemeService } from '../../../core/services/theme.service';
-import { SidebarService } from '../../../core/services/sidebar.service';
 import { GroupService } from '../../../core/services/group.service';
 import { TripService } from '../../../core/services/trip.service';
 import { ExpenseService } from '../../../core/services/expense.service';
@@ -24,7 +23,6 @@ export class NavbarComponent implements OnInit {
   authService = inject(AuthService);
   notificationService = inject(NotificationService);
   themeService = inject(ThemeService);
-  sidebarService = inject(SidebarService);
   private groupService = inject(GroupService);
   private tripService = inject(TripService);
   private expenseService = inject(ExpenseService);
