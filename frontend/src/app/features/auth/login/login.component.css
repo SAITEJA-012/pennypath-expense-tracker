@@ -3,14 +3,38 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 10% 20%, #f0fdfa 0%, #f8fafc 90%);
+  background-color: var(--bg-page);
   padding: 24px;
+  position: relative;
+}
+
+.auth-theme-toggle {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-card);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s ease;
+}
+
+.auth-theme-toggle:hover {
+  background-color: var(--bg-hover);
+  transform: rotate(15deg);
 }
 
 .auth-card {
   width: 100%;
   max-width: 440px;
-  background: #ffffff;
+  background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
@@ -22,18 +46,17 @@
   margin-bottom: 28px;
 }
 
-.brand-logo {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #0d9488, #0284c7);
-  color: white;
-  display: inline-flex;
-  align-items: center;
+.brand-logo-wrap {
+  display: flex;
   justify-content: center;
-  font-size: 28px;
-  margin-bottom: 16px;
-  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.2);
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.auth-logo-img {
+  height: 46px;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 .auth-header h2 {

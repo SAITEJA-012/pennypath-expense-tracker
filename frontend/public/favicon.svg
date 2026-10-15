@@ -1,25 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="skyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0284c7"/>
-      <stop offset="100%" stop-color="#38bdf8"/>
-    </linearGradient>
-    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.2"/>
+    <!-- Soft glow for dark tabs -->
+    <filter id="tabGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.3"/>
     </filter>
   </defs>
-  <!-- Rounded Base Card -->
-  <rect x="5" y="5" width="90" height="90" rx="24" fill="url(#skyGrad)"/>
-  
-  <!-- Modern Geometric Wallet / Finance Icon -->
-  <g fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
-    <!-- Wallet Body -->
-    <rect x="22" y="30" width="56" height="44" rx="8" />
-    <path d="M22 42h56" />
-    <!-- Wallet Flap & Clasp -->
-    <path d="M54 48h24v14h-24a7 7 0 0 1 0-14z" fill="#ffffff" fill-opacity="0.25"/>
-    <circle cx="68" cy="55" r="3.5" fill="#ffffff" stroke="none" />
-  </g>
-  <!-- Sparkle Accent in top-right -->
-  <path d="M72 16 L74 22 L80 24 L74 26 L72 32 L70 26 L64 24 L70 22 Z" fill="#ffffff"/>
+
+  <!-- Rounded Navy Background Container -->
+  <rect x="0" y="0" width="64" height="64" rx="14" fill="#172b4d" filter="url(#tabGlow)"/>
+
+  <!-- Letter E Shape -->
+  <!-- Vertical Stem -->
+  <rect x="15" y="14" width="8" height="32" fill="#ffffff" rx="1"/>
+  <!-- Top Bar -->
+  <rect x="15" y="14" width="28" height="7" fill="#ffffff" rx="1"/>
+  <!-- Middle Bar -->
+  <rect x="15" y="27" width="22" height="6.5" fill="#ffffff" rx="1"/>
+  <!-- Bottom Bar -->
+  <rect x="15" y="39" width="28" height="7" fill="#ffffff" rx="1"/>
+
+  <!-- Forward-Growth Teal Chevron Arrow -->
+  <path d="M41 33.5 L49 39.5 L40.5 45.5" fill="none" stroke="#54c7b2" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

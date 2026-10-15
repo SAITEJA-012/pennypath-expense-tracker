@@ -1,8 +1,30 @@
 <div class="auth-page">
+  <!-- Theme Toggle in Corner -->
+  <button
+    class="auth-theme-toggle"
+    (click)="themeService.toggleTheme()"
+    [title]="themeService.currentTheme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+  >
+    <span class="material-symbols-outlined">
+      {{ themeService.currentTheme() === 'dark' ? 'light_mode' : 'dark_mode' }}
+    </span>
+  </button>
+
   <div class="auth-card">
     <div class="auth-header">
-      <div class="brand-logo">
-        <span class="material-symbols-outlined">person_add</span>
+      <div class="brand-logo-wrap">
+        <img
+          *ngIf="themeService.currentTheme() === 'light'"
+          src="assets/images/logo.png"
+          alt="ExpenseMate Logo"
+          class="auth-logo-img"
+        />
+        <img
+          *ngIf="themeService.currentTheme() === 'dark'"
+          src="assets/images/logo-dark.png"
+          alt="ExpenseMate Logo"
+          class="auth-logo-img"
+        />
       </div>
       <h2>Create Your Account</h2>
       <p>Start tracking and sharing expenses seamlessly</p>

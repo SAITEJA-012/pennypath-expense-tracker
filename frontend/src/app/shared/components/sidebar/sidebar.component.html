@@ -1,13 +1,20 @@
 <aside class="main-sidebar">
   <!-- Brand Logo -->
   <div class="sidebar-brand">
-    <div class="brand-icon">
-      <span class="material-symbols-outlined">account_balance_wallet</span>
-    </div>
-    <div class="brand-text">
-      <h2>Expense<span class="brand-accent">Mate</span></h2>
-      <span class="brand-sub">Smart Finance</span>
-    </div>
+    <a routerLink="/dashboard" class="brand-link" title="ExpenseMate Dashboard">
+      <img
+        *ngIf="themeService.currentTheme() === 'light'"
+        src="assets/images/logo.png"
+        alt="ExpenseMate Logo"
+        class="brand-logo-img"
+      />
+      <img
+        *ngIf="themeService.currentTheme() === 'dark'"
+        src="assets/images/logo-dark.png"
+        alt="ExpenseMate Logo"
+        class="brand-logo-img"
+      />
+    </a>
   </div>
 
   <!-- Navigation Links -->
