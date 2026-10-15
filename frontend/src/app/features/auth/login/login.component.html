@@ -13,18 +13,21 @@
   <div class="auth-card">
     <div class="auth-header">
       <div class="brand-logo-wrap">
-        <img
-          *ngIf="themeService.currentTheme() === 'light'"
-          src="assets/images/logo-trimmed.png"
-          alt="ExpenseMate Logo"
-          class="auth-logo-img"
-        />
-        <img
-          *ngIf="themeService.currentTheme() === 'dark'"
-          src="assets/images/logo-trimmed-dark.png"
-          alt="ExpenseMate Logo"
-          class="auth-logo-img"
-        />
+        <div class="auth-brand-logo">
+          <div class="auth-emblem-wrap">
+            <img
+              src="assets/images/logo-icon.png"
+              alt="ExpenseMate Emblem"
+              class="auth-emblem-img"
+            />
+          </div>
+          <div class="auth-brand-text">
+            <div class="auth-brand-title">
+              <span class="auth-brand-expense">Expense</span><span class="auth-brand-mate">Mate</span>
+            </div>
+            <span class="auth-brand-tagline">YOUR FINANCIAL PARTNER</span>
+          </div>
+        </div>
       </div>
       <h2>Welcome Back</h2>
       <p>Log in to manage your personal & group expenses</p>
