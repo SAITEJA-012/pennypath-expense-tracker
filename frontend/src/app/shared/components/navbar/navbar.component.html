@@ -1,13 +1,95 @@
 <header class="top-navbar">
-  <!-- Search bar -->
+  <!-- Search bar with Live Dropdown -->
   <div class="search-container">
     <span class="material-symbols-outlined search-icon">search</span>
     <input
       type="text"
-      placeholder="Search expenses, merchants, groups..."
+      placeholder="Search groups, trips, expenses..."
       class="search-input"
-      (keyup.enter)="onSearch($event)"
+      [value]="searchQuery"
+      (input)="onSearchInput($event)"
+      (focus)="onSearchFocus()"
+      (keyup.enter)="onSearchEnter()"
     />
+    <button *ngIf="searchQuery" class="search-clear-btn" (click)="searchQuery = ''; showSearchResults = false">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+
+    <!-- Live Search Results Dropdown -->
+    <div class="search-dropdown" *ngIf="showSearchResults">
+      <!-- Matching Groups -->
+      <div class="search-section" *ngIf="matchingGroups.length > 0">
+        <div class="search-section-title">
+          <span class="material-symbols-outlined">diversity_3</span>
+          <span>GROUPS ({{ matchingGroups.length }})</span>
+        </div>
+        <div
+          *ngFor="let g of matchingGroups"
+          class="search-result-item"
+          (click)="selectGroup(g)"
+        >
+          <div class="search-item-avatar bg-primary-light">
+            <span class="material-symbols-outlined">diversity_3</span>
+          </div>
+          <div class="search-item-info">
+            <span class="search-item-title">{{ g.name }}</span>
+            <span class="search-item-sub">{{ g.members.length }} members • Code: {{ g.invite_code }}</span>
+          </div>
+          <span class="badge badge-teal">Group</span>
+        </div>
+      </div>
+
+      <!-- Matching Trips -->
+      <div class="search-section" *ngIf="matchingTrips.length > 0">
+        <div class="search-section-title">
+          <span class="material-symbols-outlined">flight_takeoff</span>
+          <span>TRIPS ({{ matchingTrips.length }})</span>
+        </div>
+        <div
+          *ngFor="let t of matchingTrips"
+          class="search-result-item"
+          (click)="selectTrip(t)"
+        >
+          <div class="search-item-avatar bg-blue-light">
+            <span class="material-symbols-outlined">flight_takeoff</span>
+          </div>
+          <div class="search-item-info">
+            <span class="search-item-title">{{ t.name }}</span>
+            <span class="search-item-sub">{{ t.destination || 'Shared Trip' }} • Budget: ₹{{ t.budget || 0 }}</span>
+          </div>
+          <span class="badge badge-blue">Trip</span>
+        </div>
+      </div>
+
+      <!-- Matching Expenses -->
+      <div class="search-section" *ngIf="matchingExpenses.length > 0">
+        <div class="search-section-title">
+          <span class="material-symbols-outlined">receipt_long</span>
+          <span>EXPENSES ({{ matchingExpenses.length }})</span>
+        </div>
+        <div
+          *ngFor="let e of matchingExpenses"
+          class="search-result-item"
+          (click)="selectExpense(e)"
+        >
+          <div class="search-item-avatar bg-amber-light">
+            <span class="material-symbols-outlined">receipt</span>
+          </div>
+          <div class="search-item-info">
+            <span class="search-item-title">{{ e.title }}</span>
+            <span class="search-item-sub">{{ e.merchant ? (e.merchant + ' • ') : '' }}{{ e.category?.name || 'Expense' }}</span>
+          </div>
+          <span class="search-amount">₹{{ e.amount | number:'1.2-2' }}</span>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div class="search-empty" *ngIf="totalSearchResults === 0">
+        <span class="material-symbols-outlined">search_off</span>
+        <p>No results found for "<strong>{{ searchQuery }}</strong>"</p>
+        <span class="text-xs text-muted">Try searching by group name, trip destination, or expense title</span>
+      </div>
+    </div>
   </div>
 
   <!-- Actions -->

@@ -30,6 +30,12 @@
       <p>Log in to manage your personal & group expenses</p>
     </div>
 
+    <!-- Inactivity Notice -->
+    <div class="alert-box alert-warning" *ngIf="infoMessage">
+      <span class="material-symbols-outlined">schedule</span>
+      <span>{{ infoMessage }}</span>
+    </div>
+
     <!-- Error Banner -->
     <div class="alert-box alert-error" *ngIf="errorMessage">
       <span class="material-symbols-outlined">error</span>

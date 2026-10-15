@@ -25,6 +25,11 @@
             <span class="material-symbols-outlined">add</span>
             <span>Add Group Expense</span>
           </button>
+
+          <button *ngIf="isAdmin" class="btn btn-danger" (click)="deleteGroup()" title="Delete entire group">
+            <span class="material-symbols-outlined">delete_forever</span>
+            <span>Delete Group</span>
+          </button>
         </div>
       </div>
 
@@ -236,6 +241,7 @@
               <th>Email</th>
               <th>Role</th>
               <th>Joined Date</th>
+              <th *ngIf="isAdmin" class="text-center">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -254,6 +260,17 @@
                 </span>
               </td>
               <td>{{ m.joined_at | date:'mediumDate' }}</td>
+              <td *ngIf="isAdmin" class="text-center">
+                <button
+                  *ngIf="m.user_id !== authService.currentUser()?.id"
+                  class="btn-icon-sm text-danger"
+                  (click)="removeMember(m.user_id, m.user.full_name)"
+                  title="Remove {{ m.user.full_name }} from group"
+                >
+                  <span class="material-symbols-outlined">person_remove</span>
+                </button>
+                <span *ngIf="m.user_id === authService.currentUser()?.id" class="text-muted text-xs font-semibold">Admin (You)</span>
+              </td>
             </tr>
           </tbody>
         </table>

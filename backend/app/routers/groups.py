@@ -101,11 +101,16 @@ def delete_group(group_id: int, db: Session = Depends(get_db), current_user: Use
     if not group:
         raise HTTPException(status_code=404, detail="Group not found")
 
-    member = db.query(GroupMember).filter(
-        GroupMember.group_id == group_id, GroupMember.user_id == current_user.id
-    ).first()
-    if not member or member.role != "admin":
-        raise HTTPException(status_code=403, detail="Only group admin can delete the group")
+    is_admin = (group.created_by_id == current_user.id)
+    if not is_admin:
+        member = db.query(GroupMember).filter(
+            GroupMember.group_id == group_id, GroupMember.user_id == current_user.id
+        ).first()
+        if member and member.role == "admin":
+            is_admin = True
+
+    if not is_admin:
+        raise HTTPException(status_code=403, detail="Only group admin or creator can delete the group")
 
     db.delete(group)
     db.commit()
@@ -216,11 +221,16 @@ def remove_member(
     if not group:
         raise HTTPException(status_code=404, detail="Group not found")
 
-    # Only admin or self can remove
-    admin_member = db.query(GroupMember).filter(
-        GroupMember.group_id == group_id, GroupMember.user_id == current_user.id
-    ).first()
-    if not admin_member or (admin_member.role != "admin" and current_user.id != user_id):
+    # Only admin, creator, or self can remove
+    is_admin = (group.created_by_id == current_user.id)
+    if not is_admin:
+        admin_member = db.query(GroupMember).filter(
+            GroupMember.group_id == group_id, GroupMember.user_id == current_user.id
+        ).first()
+        if admin_member and admin_member.role == "admin":
+            is_admin = True
+
+    if not is_admin and current_user.id != user_id:
         raise HTTPException(status_code=403, detail="Permission denied")
 
     membership = db.query(GroupMember).filter(

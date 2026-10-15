@@ -1,7 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
 
@@ -12,9 +12,10 @@ import { ThemeService } from '../../../core/services/theme.service';
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   themeService = inject(ThemeService);
 
   username = '';
@@ -22,6 +23,13 @@ export class LoginComponent {
   rememberMe = true;
   isLoading = false;
   errorMessage = '';
+  infoMessage = '';
+
+  ngOnInit() {
+    if (this.route.snapshot.queryParamMap.get('reason') === 'inactivity') {
+      this.infoMessage = 'Your session timed out due to 20 minutes of inactivity. Please sign in again.';
+    }
+  }
 
   login() {
     if (!this.username.trim() || !this.password) {

@@ -60,10 +60,20 @@
 
       <div class="card-footer group-footer">
         <span class="date-text">Created {{ g.created_at | date:'mediumDate' }}</span>
-        <a [routerLink]="['/groups', g.id]" class="btn btn-sm btn-outline-primary">
-          <span>Open Group</span>
-          <span class="material-symbols-outlined">arrow_forward</span>
-        </a>
+        <div class="footer-actions">
+          <button
+            *ngIf="isGroupAdmin(g)"
+            class="btn-icon-sm text-danger"
+            (click)="deleteGroup(g, $event)"
+            title="Delete Group"
+          >
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+          <a [routerLink]="['/groups', g.id]" class="btn btn-sm btn-outline-primary">
+            <span>Open Group</span>
+            <span class="material-symbols-outlined">arrow_forward</span>
+          </a>
+        </div>
       </div>
     </div>
 

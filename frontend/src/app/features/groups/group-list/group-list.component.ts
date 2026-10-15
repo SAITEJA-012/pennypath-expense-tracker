@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { GroupService } from '../../../core/services/group.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { Group } from '../../../core/models/group.model';
 
 @Component({
@@ -14,6 +15,7 @@ import { Group } from '../../../core/models/group.model';
 })
 export class GroupListComponent implements OnInit {
   private groupService = inject(GroupService);
+  authService = inject(AuthService);
 
   groups: Group[] = [];
   isLoading = true;
@@ -92,5 +94,27 @@ export class GroupListComponent implements OnInit {
         this.errorMessage = err.error?.detail || 'Invalid invitation code';
       }
     });
+  }
+
+  isGroupAdmin(g: Group): boolean {
+    const currentUserId = this.authService.currentUser()?.id;
+    if (!currentUserId) return false;
+    if (g.created_by_id === currentUserId) return true;
+    const member = g.members?.find(m => m.user_id === currentUserId);
+    return member?.role === 'admin';
+  }
+
+  deleteGroup(g: Group, event: Event) {
+    event.stopPropagation();
+    if (confirm(`Are you sure you want to delete the group "${g.name}"? This action cannot be undone.`)) {
+      this.groupService.deleteGroup(g.id).subscribe({
+        next: () => {
+          this.loadGroups();
+        },
+        error: err => {
+          alert(err.error?.detail || 'Failed to delete group');
+        }
+      });
+    }
   }
 }

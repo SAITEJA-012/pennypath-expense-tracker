@@ -101,6 +101,12 @@
   justify-content: space-between;
 }
 
+.footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .date-text {
   font-size: 0.75rem;
   color: var(--text-light);

@@ -3,8 +3,8 @@
 }
 
 .ai-rec-card {
-  background: linear-gradient(135deg, #f5f3ff 0%, #ffffff 100%);
-  border: 1px solid #ddd6fe;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08) 0%, var(--bg-card) 100%);
+  border: 1px solid var(--border-color);
 }
 
 .rec-header {
@@ -24,11 +24,27 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #ffffff;
+  background: var(--bg-card);
   padding: 8px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border-color);
   font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+:host-context(.dark) .ai-rec-card,
+html.dark .ai-rec-card,
+body.dark .ai-rec-card {
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.1) 0%, #131b2e 100%);
+  border-color: rgba(167, 139, 250, 0.3);
+}
+
+:host-context(.dark) .rec-chip,
+html.dark .rec-chip,
+body.dark .rec-chip {
+  background: #172033;
+  border-color: #1e293b;
+  color: #f8fafc;
 }
 
 .budget-card-top {

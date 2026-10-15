@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GroupService } from '../../../core/services/group.service';
 import { ExpenseService } from '../../../core/services/expense.service';
 import { SettlementService } from '../../../core/services/settlement.service';
@@ -19,6 +19,7 @@ import { GroupBalanceSummary, SuggestedTransfer } from '../../../core/models/set
 })
 export class GroupDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private groupService = inject(GroupService);
   private expenseService = inject(ExpenseService);
   private settlementService = inject(SettlementService);
@@ -207,6 +208,44 @@ export class GroupDetailComponent implements OnInit {
         this.loadBalances();
         this.loadExpenses();
         this.loadActivity();
+      });
+    }
+  }
+
+  get isAdmin(): boolean {
+    if (!this.group || !this.authService.currentUser()) return false;
+    const currentUserId = this.authService.currentUser()!.id;
+    if (this.group.created_by_id === currentUserId) return true;
+    const member = this.group.members.find(m => m.user_id === currentUserId);
+    return member?.role === 'admin';
+  }
+
+  deleteGroup() {
+    if (!this.group) return;
+    if (confirm(`Are you sure you want to delete "${this.group.name}"? This action cannot be undone and will delete all group expenses and records.`)) {
+      this.isSaving = true;
+      this.groupService.deleteGroup(this.groupId).subscribe({
+        next: () => {
+          this.isSaving = false;
+          this.router.navigate(['/groups']);
+        },
+        error: err => {
+          this.isSaving = false;
+          alert(err.error?.detail || 'Failed to delete group');
+        }
+      });
+    }
+  }
+
+  removeMember(memberUserId: number, memberName: string) {
+    if (confirm(`Are you sure you want to remove ${memberName} from this group?`)) {
+      this.groupService.removeMember(this.groupId, memberUserId).subscribe({
+        next: () => {
+          this.loadAll();
+        },
+        error: err => {
+          alert(err.error?.detail || 'Failed to remove member');
+        }
       });
     }
   }
