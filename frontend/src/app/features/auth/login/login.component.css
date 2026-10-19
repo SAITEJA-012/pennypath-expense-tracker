@@ -297,3 +297,20 @@ body.dark .demo-box {
   color: var(--accent-rose);
   border: 1px solid rgba(244, 63, 94, 0.25);
 }
+
+.auth-copyright {
+  position: absolute;
+  bottom: 16px;
+  right: 24px;
+  font-size: 0.725rem;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 640px) {
+  .auth-copyright {
+    position: static;
+    margin-top: 20px;
+    text-align: center;
+  }
+}

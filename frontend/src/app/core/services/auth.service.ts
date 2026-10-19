@@ -19,29 +19,38 @@ export class AuthService {
   constructor(private http: HttpClient, private router: Router) {}
 
   private getStoredToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
+    return sessionStorage.getItem(this.TOKEN_KEY) || localStorage.getItem(this.TOKEN_KEY);
   }
 
   private getStoredUser(): User | null {
-    const data = localStorage.getItem(this.USER_KEY);
+    const data = sessionStorage.getItem(this.USER_KEY) || localStorage.getItem(this.USER_KEY);
     return data ? JSON.parse(data) : null;
   }
 
   register(payload: { email: string; username: string; full_name: string; password: string; currency_code?: string }): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/register`, payload).pipe(
-      tap(res => this.handleAuthSuccess(res))
+      tap(res => this.handleAuthSuccess(res, false))
     );
   }
 
-  login(credentials: { username: string; password: string }): Observable<AuthResponse> {
+  login(credentials: { username: string; password: string }, rememberMe: boolean = false): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/login`, credentials).pipe(
-      tap(res => this.handleAuthSuccess(res))
+      tap(res => this.handleAuthSuccess(res, rememberMe))
     );
   }
 
-  private handleAuthSuccess(response: AuthResponse) {
-    localStorage.setItem(this.TOKEN_KEY, response.access_token);
-    localStorage.setItem(this.USER_KEY, JSON.stringify(response.user));
+  private handleAuthSuccess(response: AuthResponse, rememberMe: boolean = false) {
+    if (rememberMe) {
+      localStorage.setItem(this.TOKEN_KEY, response.access_token);
+      localStorage.setItem(this.USER_KEY, JSON.stringify(response.user));
+      sessionStorage.removeItem(this.TOKEN_KEY);
+      sessionStorage.removeItem(this.USER_KEY);
+    } else {
+      sessionStorage.setItem(this.TOKEN_KEY, response.access_token);
+      sessionStorage.setItem(this.USER_KEY, JSON.stringify(response.user));
+      localStorage.removeItem(this.TOKEN_KEY);
+      localStorage.removeItem(this.USER_KEY);
+    }
     this.token.set(response.access_token);
     this.currentUser.set(response.user);
   }
@@ -49,6 +58,8 @@ export class AuthService {
   logout() {
     localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem(this.USER_KEY);
+    sessionStorage.removeItem(this.TOKEN_KEY);
+    sessionStorage.removeItem(this.USER_KEY);
     this.token.set(null);
     this.currentUser.set(null);
     this.router.navigate(['/login']);

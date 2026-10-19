@@ -20,10 +20,11 @@ export class LoginComponent implements OnInit {
 
   username = '';
   password = '';
-  rememberMe = true;
+  rememberMe = false;
   isLoading = false;
   errorMessage = '';
   infoMessage = '';
+  readonly currentYear = new Date().getFullYear();
 
   ngOnInit() {
     if (this.route.snapshot.queryParamMap.get('reason') === 'inactivity') {
@@ -43,7 +44,7 @@ export class LoginComponent implements OnInit {
     this.authService.login({
       username: this.username.trim(),
       password: this.password
-    }).subscribe({
+    }, this.rememberMe).subscribe({
       next: () => {
         this.isLoading = false;
         this.router.navigate(['/dashboard']);

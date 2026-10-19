@@ -175,3 +175,20 @@ body.dark .auth-emblem-wrap {
   justify-content: center;
   gap: 6px;
 }
+
+.auth-copyright {
+  position: absolute;
+  bottom: 16px;
+  right: 24px;
+  font-size: 0.725rem;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 640px) {
+  .auth-copyright {
+    position: static;
+    margin-top: 20px;
+    text-align: center;
+  }
+}

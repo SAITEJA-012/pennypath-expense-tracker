@@ -26,6 +26,7 @@ export class RegisterComponent {
   agreeTerms = false;
   isLoading = false;
   errorMessage = '';
+  readonly currentYear = new Date().getFullYear();
 
   register() {
     if (!this.fullName.trim() || !this.username.trim() || !this.email.trim() || !this.password) {

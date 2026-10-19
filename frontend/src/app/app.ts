@@ -30,6 +30,8 @@ export class App {
   inactivityService = inject(InactivityService);
   sidebarService = inject(SidebarService);
 
+  readonly currentYear = new Date().getFullYear();
+
   showQuickAddModal = false;
   showAiModal = false;
 

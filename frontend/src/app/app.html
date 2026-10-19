@@ -19,6 +19,18 @@
       <router-outlet></router-outlet>
     </main>
 
+    <!-- Global Footer with Right-Side Copyright -->
+    <footer class="app-global-footer">
+      <div class="footer-left">
+        <span class="footer-brand">ExpenseMate</span>
+        <span class="footer-dot">•</span>
+        <span class="footer-tagline">Smart Expense &amp; Budget Tracker</span>
+      </div>
+      <div class="footer-right">
+        <span>&copy; {{ currentYear }} ExpenseMate. All rights reserved.</span>
+      </div>
+    </footer>
+
     <!-- Mobile Bottom Navigation Bar (Visible only on mobile devices <= 768px) -->
     <nav class="mobile-bottom-nav">
       <a routerLink="/dashboard" routerLinkActive="active" class="bottom-nav-item">

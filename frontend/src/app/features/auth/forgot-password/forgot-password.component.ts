@@ -25,6 +25,7 @@ export class ForgotPasswordComponent {
   isLoading = false;
   successMessage = '';
   errorMessage = '';
+  readonly currentYear = new Date().getFullYear();
 
   requestReset() {
     if (!this.email.trim()) {

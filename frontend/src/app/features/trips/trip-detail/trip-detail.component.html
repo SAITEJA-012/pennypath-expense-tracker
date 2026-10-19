@@ -48,6 +48,7 @@
     <div class="card-footer tab-footer">
       <div class="tab-list">
         <button
+          type="button"
           class="tab-link"
           [class.active]="activeTab === 'BALANCES'"
           (click)="activeTab = 'BALANCES'"
@@ -56,20 +57,24 @@
           <span>Trip Balances & Settlements</span>
         </button>
         <button
+          type="button"
           class="tab-link"
           [class.active]="activeTab === 'EXPENSES'"
           (click)="activeTab = 'EXPENSES'"
         >
           <span class="material-symbols-outlined">receipt_long</span>
-          <span>Trip Expenses ({{ expenses.length }})</span>
+          <span>Trip Expenses</span>
+          <span class="tab-badge">{{ expenses.length }}</span>
         </button>
         <button
+          type="button"
           class="tab-link"
           [class.active]="activeTab === 'TRAVELERS'"
           (click)="activeTab = 'TRAVELERS'"
         >
           <span class="material-symbols-outlined">group</span>
-          <span>Travelers ({{ trip.participants.length }})</span>
+          <span>Travelers</span>
+          <span class="tab-badge">{{ trip.participants.length }}</span>
         </button>
       </div>
     </div>
