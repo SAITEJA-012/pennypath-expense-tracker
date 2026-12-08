@@ -12,8 +12,60 @@
     </button>
   </div>
 
-  <!-- Center Card -->
-  <div class="auth-card">
+  <!-- Split-Screen Showcase + Existing Login Card -->
+  <div class="auth-split-shell">
+    <!-- Left Application Showcase (Short Info & Feature Pills) -->
+    <section class="auth-hero-showcase">
+      <div class="hero-brand-row">
+        <img src="assets/images/logo-icon.png" alt="PennyPath Logo" class="hero-brand-icon" />
+        <span class="hero-brand-name">Penny<span>Path</span></span>
+      </div>
+
+      <h1 class="hero-headline">Know exactly where your money goes</h1>
+
+      <p class="hero-subcopy">
+        PennyPath is the personal &amp; shared expense tracker that tells you what's left — before you spend it.
+      </p>
+
+      <div class="hero-feature-pills">
+        <div class="hero-feature-pill">
+          <span class="material-symbols-outlined hero-pill-icon">account_balance_wallet</span>
+          <div class="hero-pill-text">
+            <strong>See what's left after every expense</strong>
+            <span>Personal spend &amp; your exact group split shares synced live</span>
+          </div>
+        </div>
+
+        <div class="hero-feature-pill">
+          <span class="material-symbols-outlined hero-pill-icon">auto_awesome</span>
+          <div class="hero-pill-text">
+            <strong>AI Magic Entry &amp; receipt scanning</strong>
+            <span>Log bills in plain English or scan receipts with one click</span>
+          </div>
+        </div>
+
+        <div class="hero-feature-pill">
+          <span class="material-symbols-outlined hero-pill-icon">groups</span>
+          <div class="hero-pill-text">
+            <strong>Split rooms, clear balances &amp; custom reports</strong>
+            <span>Settle fairly with proofs and filter reports for any date</span>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="hero-demo-cta"
+        (click)="loginDemo('demo_alex')"
+        [disabled]="isLoading"
+      >
+        <span>Try live demo — no sign-up needed</span>
+        <span class="material-symbols-outlined">arrow_forward</span>
+      </button>
+    </section>
+
+    <!-- Right Card (Existing Login Interface Preserved) -->
+    <div class="auth-card">
     <div class="auth-header">
       <div class="brand-logo-wrap">
         <div class="auth-brand-logo">
@@ -148,6 +200,7 @@
         </div>
       </div>
     </form>
+  </div>
   </div>
 
   <!-- Bottom Centered Copyright (Matches reference) -->
