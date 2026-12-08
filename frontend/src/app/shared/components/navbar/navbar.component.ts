@@ -6,11 +6,10 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { SidebarService } from '../../../core/services/sidebar.service';
+import { HelpTourService } from '../../../core/services/help-tour.service';
 import { GroupService } from '../../../core/services/group.service';
-import { TripService } from '../../../core/services/trip.service';
 import { ExpenseService } from '../../../core/services/expense.service';
 import { Group } from '../../../core/models/group.model';
-import { Trip } from '../../../core/models/trip.model';
 import { Expense } from '../../../core/models/expense.model';
 
 @Component({
@@ -25,14 +24,15 @@ export class NavbarComponent implements OnInit {
   notificationService = inject(NotificationService);
   themeService = inject(ThemeService);
   sidebarService = inject(SidebarService);
+  helpTourService = inject(HelpTourService);
   private groupService = inject(GroupService);
-  private tripService = inject(TripService);
   private expenseService = inject(ExpenseService);
   private router = inject(Router);
   private elementRef = inject(ElementRef);
 
   @Output() openAddExpense = new EventEmitter<void>();
   @Output() openAiEntry = new EventEmitter<void>();
+  @Output() openReceiptScanner = new EventEmitter<void>();
 
   showNotifications = false;
 
@@ -40,11 +40,9 @@ export class NavbarComponent implements OnInit {
   searchQuery = '';
   showSearchResults = false;
   allGroups: Group[] = [];
-  allTrips: Trip[] = [];
   allExpenses: Expense[] = [];
 
   matchingGroups: Group[] = [];
-  matchingTrips: Trip[] = [];
   matchingExpenses: Expense[] = [];
 
   ngOnInit() {
@@ -55,7 +53,6 @@ export class NavbarComponent implements OnInit {
   refreshSearchData() {
     if (this.authService.isAuthenticated()) {
       this.groupService.getGroups().subscribe(groups => this.allGroups = groups || []);
-      this.tripService.getTrips().subscribe(trips => this.allTrips = trips || []);
       this.expenseService.getExpenses({ limit: 100 }).subscribe(exp => this.allExpenses = exp || []);
     }
   }
@@ -92,6 +89,18 @@ export class NavbarComponent implements OnInit {
     this.notificationService.markAllAsRead().subscribe();
   }
 
+  clearAllNotifications(event?: MouseEvent) {
+    if (event) {
+      event.stopPropagation();
+    }
+    this.notificationService.clearAll().subscribe();
+  }
+
+  deleteNotification(event: MouseEvent, notifId: number) {
+    event.stopPropagation();
+    this.notificationService.deleteNotification(notifId).subscribe();
+  }
+
   onNotificationClick(notif: any) {
     this.notificationService.markAsRead(notif.id).subscribe();
     if (notif.link) {
@@ -117,7 +126,6 @@ export class NavbarComponent implements OnInit {
     const q = this.searchQuery.trim().toLowerCase();
     if (!q) {
       this.matchingGroups = [];
-      this.matchingTrips = [];
       this.matchingExpenses = [];
       this.showSearchResults = false;
       return;
@@ -125,10 +133,6 @@ export class NavbarComponent implements OnInit {
 
     this.matchingGroups = this.allGroups.filter(g =>
       g.name.toLowerCase().includes(q) || (g.description && g.description.toLowerCase().includes(q))
-    ).slice(0, 5);
-
-    this.matchingTrips = this.allTrips.filter(t =>
-      t.name.toLowerCase().includes(q) || (t.destination && t.destination.toLowerCase().includes(q))
     ).slice(0, 5);
 
     this.matchingExpenses = this.allExpenses.filter(e =>
@@ -141,8 +145,6 @@ export class NavbarComponent implements OnInit {
   onSearchEnter() {
     if (this.matchingGroups.length > 0) {
       this.selectGroup(this.matchingGroups[0]);
-    } else if (this.matchingTrips.length > 0) {
-      this.selectTrip(this.matchingTrips[0]);
     } else if (this.searchQuery.trim()) {
       this.router.navigate(['/expenses'], { queryParams: { search: this.searchQuery.trim() } });
       this.showSearchResults = false;
@@ -155,12 +157,6 @@ export class NavbarComponent implements OnInit {
     this.router.navigate(['/groups', g.id]);
   }
 
-  selectTrip(t: Trip) {
-    this.showSearchResults = false;
-    this.searchQuery = '';
-    this.router.navigate(['/trips', t.id]);
-  }
-
   selectExpense(e: Expense) {
     this.showSearchResults = false;
     this.searchQuery = '';
@@ -168,6 +164,6 @@ export class NavbarComponent implements OnInit {
   }
 
   get totalSearchResults(): number {
-    return this.matchingGroups.length + this.matchingTrips.length + this.matchingExpenses.length;
+    return this.matchingGroups.length + this.matchingExpenses.length;
   }
 }

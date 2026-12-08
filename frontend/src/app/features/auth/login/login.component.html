@@ -1,15 +1,18 @@
 <div class="auth-page">
-  <!-- Theme Toggle in Corner -->
-  <button
-    class="auth-theme-toggle"
-    (click)="themeService.toggleTheme()"
-    [title]="themeService.currentTheme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
-  >
-    <span class="material-symbols-outlined">
-      {{ themeService.currentTheme() === 'dark' ? 'light_mode' : 'dark_mode' }}
-    </span>
-  </button>
+  <!-- Top Right Floating Action Button: Theme Configurator -->
+  <div class="auth-top-actions">
+    <button
+      type="button"
+      class="auth-action-btn config-btn"
+      (click)="themeService.toggleConfigurator()"
+      title="Open Theme & Color Configurator"
+      aria-label="Theme Configurator"
+    >
+      <span class="material-symbols-outlined">palette</span>
+    </button>
+  </div>
 
+  <!-- Center Card -->
   <div class="auth-card">
     <div class="auth-header">
       <div class="brand-logo-wrap">
@@ -17,20 +20,19 @@
           <div class="auth-emblem-wrap">
             <img
               src="assets/images/logo-icon.png"
-              alt="ExpenseMate Emblem"
+              alt="PennyPath Emblem"
               class="auth-emblem-img"
             />
           </div>
           <div class="auth-brand-text">
             <div class="auth-brand-title">
-              <span class="auth-brand-expense">Expense</span><span class="auth-brand-mate">Mate</span>
+              <span class="auth-brand-penny">Penny</span><span class="auth-brand-path">Path</span>
             </div>
             <span class="auth-brand-tagline">YOUR FINANCIAL PARTNER</span>
           </div>
         </div>
       </div>
-      <h2>Welcome Back</h2>
-      <p>Log in to manage your personal & group expenses</p>
+      <p class="auth-subtitle">Sign in to continue</p>
     </div>
 
     <!-- Inactivity Notice -->
@@ -46,70 +48,110 @@
     </div>
 
     <form (ngSubmit)="login()" class="auth-form">
-      <div class="form-group">
-        <label class="form-label">Username or Email</label>
-        <div class="input-icon-wrap">
-          <span class="material-symbols-outlined input-icon">person</span>
-          <input
-            type="text"
-            class="form-input with-icon"
-            placeholder="e.g. alice or alice@example.com"
-            [(ngModel)]="username"
-            name="username"
-            required
-          />
-        </div>
+      <!-- PrimeNG Outlined Floating Label: Username -->
+      <div class="p-float-label-group">
+        <input
+          type="text"
+          id="username"
+          class="p-input-outlined"
+          placeholder=" "
+          [(ngModel)]="username"
+          name="username"
+          autocomplete="username"
+          required
+        />
+        <label for="username" class="p-float-label">Username</label>
       </div>
 
-      <div class="form-group">
-        <div class="label-row">
-          <label class="form-label">Password</label>
-          <a routerLink="/forgot-password" class="auth-link font-sm">Forgot password?</a>
-        </div>
-        <div class="input-icon-wrap">
-          <span class="material-symbols-outlined input-icon">lock</span>
-          <input
-            type="password"
-            class="form-input with-icon"
-            placeholder="••••••••"
-            [(ngModel)]="password"
-            name="password"
-            required
-          />
-        </div>
+      <!-- PrimeNG Outlined Floating Label: Password with Eye Symbol -->
+      <div class="p-float-label-group password-group">
+        <input
+          [type]="showPassword ? 'text' : 'password'"
+          id="password"
+          class="p-input-outlined pr-password"
+          placeholder=" "
+          [(ngModel)]="password"
+          name="password"
+          autocomplete="current-password"
+          required
+        />
+        <label for="password" class="p-float-label">Password</label>
+        <button
+          type="button"
+          class="password-eye-btn"
+          (click)="showPassword = !showPassword"
+          [title]="showPassword ? 'Hide password' : 'Show password'"
+          tabindex="-1"
+          aria-label="Toggle password visibility"
+        >
+          <span class="material-symbols-outlined">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+        </button>
       </div>
 
-      <div class="form-row justify-between mb-4">
+      <!-- Forgot Password link -->
+      <div class="auth-options-row">
         <label class="checkbox-label">
           <input type="checkbox" [(ngModel)]="rememberMe" name="rememberMe" />
           <span>Remember me</span>
         </label>
+        <a routerLink="/forgot-password" class="auth-link">Forgot password?</a>
       </div>
 
-      <button type="submit" class="btn btn-primary btn-block btn-lg" [disabled]="isLoading">
-        <span class="material-symbols-outlined" *ngIf="!isLoading">login</span>
-        <span>{{ isLoading ? 'Logging in...' : 'Sign In' }}</span>
+      <!-- Primary Sign In Button with Ripple -->
+      <button
+        type="submit"
+        class="btn btn-primary btn-block btn-signin"
+        [disabled]="isLoading"
+      >
+        <span class="spinner-sm" *ngIf="isLoading"></span>
+        <span>{{ isLoading ? 'Signing In...' : 'Sign In' }}</span>
       </button>
-    </form>
 
-    <!-- Quick Demo Accounts Switcher -->
-    <div class="demo-box">
-      <span class="demo-title">Quick Demo Login (Password123!):</span>
-      <div class="demo-chips">
-        <button type="button" class="demo-chip" (click)="fillDemo('alice')">Alice (Admin)</button>
-        <button type="button" class="demo-chip" (click)="fillDemo('bob')">Bob</button>
-        <button type="button" class="demo-chip" (click)="fillDemo('charlie')">Charlie</button>
+      <!-- Register Alternative Link -->
+      <div class="auth-footer-link">
+        <span>Don't have an account?</span>
+        <a routerLink="/register" class="auth-link font-semibold">Sign up</a>
       </div>
-    </div>
 
-    <div class="auth-footer">
-      <span>Don't have an account?</span>
-      <a routerLink="/register" class="auth-link font-bold">Create account</a>
-    </div>
+      <!-- One-Click Demo Access for Exploring PennyPath -->
+      <div class="demo-access-box">
+        <div class="demo-divider">
+          <span>Quick Demo Preview</span>
+        </div>
+        <button
+          type="button"
+          class="btn-demo-primary"
+          (click)="loginDemo('demo_alex')"
+          [disabled]="isLoading"
+        >
+          <span class="material-symbols-outlined">explore</span>
+          <span>Try Demo User (Alex Rivera)</span>
+        </button>
+        <div class="demo-companion-row">
+          <span class="demo-companion-label">Switch Roommate:</span>
+          <button
+            type="button"
+            class="btn-demo-chip"
+            (click)="loginDemo('demo_priya')"
+            [disabled]="isLoading"
+          >
+            Priya Sharma
+          </button>
+          <button
+            type="button"
+            class="btn-demo-chip"
+            (click)="loginDemo('demo_rohan')"
+            [disabled]="isLoading"
+          >
+            Rohan Verma
+          </button>
+        </div>
+      </div>
+    </form>
   </div>
 
-  <!-- Right side bottom copyright -->
-  <div class="auth-copyright">
-    <span>&copy; {{ currentYear }} ExpenseMate. All rights reserved.</span>
+  <!-- Bottom Centered Copyright (Matches reference) -->
+  <div class="auth-bottom-copyright">
+    <span>PennyPath &copy; {{ currentYear }} | All Rights Reserved</span>
   </div>
 </div>

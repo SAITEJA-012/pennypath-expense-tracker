@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TripService } from '../../../core/services/trip.service';
 import { ExpenseService } from '../../../core/services/expense.service';
 import { SettlementService } from '../../../core/services/settlement.service';
@@ -19,6 +19,7 @@ import { GroupBalanceSummary, SuggestedTransfer } from '../../../core/models/set
 })
 export class TripDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private tripService = inject(TripService);
   private expenseService = inject(ExpenseService);
   private settlementService = inject(SettlementService);
@@ -159,5 +160,33 @@ export class TripDetailComponent implements OnInit {
   getBudgetProgressPct(): number {
     if (!this.trip || !this.trip.budget || !this.balances) return 0;
     return Math.min(100, Math.round((this.balances.total_spending / this.trip.budget) * 100));
+  }
+
+  deleteExpense(id: number) {
+    if (confirm('Are you sure you want to delete this trip expense?')) {
+      this.expenseService.deleteExpense(id).subscribe({
+        next: () => {
+          this.loadBalances();
+          this.loadExpenses();
+        },
+        error: err => {
+          alert(err.error?.detail || 'Failed to delete expense');
+        }
+      });
+    }
+  }
+
+  deleteTrip() {
+    if (!this.trip) return;
+    if (confirm(`Are you sure you want to delete the trip "${this.trip.name}"? This cannot be undone.`)) {
+      this.tripService.deleteTrip(this.trip.id).subscribe({
+        next: () => {
+          this.router.navigate(['/trips']);
+        },
+        error: err => {
+          alert(err.error?.detail || 'Failed to delete trip');
+        }
+      });
+    }
   }
 }

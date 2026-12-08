@@ -60,6 +60,16 @@
               <div class="method-info">
                 <span class="font-sm">{{ s.payment_method || 'UPI / Cash' }}</span>
                 <span class="font-sm text-muted italic" *ngIf="s.proof_note">{{ s.proof_note }}</span>
+                <button
+                  *ngIf="s.proof_image_url"
+                  type="button"
+                  class="btn-proof-view"
+                  (click)="viewProof(s.proof_image_url)"
+                  title="View Payment Proof Screenshot"
+                >
+                  <span class="material-symbols-outlined font-sm">receipt_long</span>
+                  <span>View Screenshot</span>
+                </button>
               </div>
             </td>
             <td>{{ s.settled_at | date:'mediumDate' }}</td>
@@ -127,12 +137,69 @@
           <label class="form-label">Reference / Note (Optional)</label>
           <input type="text" class="form-input" placeholder="e.g. Transaction ID, UPI Ref" [(ngModel)]="proofNote" />
         </div>
+
+        <!-- Payment Screenshot Upload -->
+        <div class="form-group">
+          <label class="form-label">Payment Screenshot / Receipt (Optional)</label>
+          <div class="screenshot-upload-dropzone" *ngIf="!proofImage">
+            <input
+              type="file"
+              id="settlementProofFile"
+              class="hidden-file-input"
+              accept="image/*,.pdf"
+              (change)="onScreenshotSelected($event)"
+            />
+            <label for="settlementProofFile" class="screenshot-drop-label">
+              <span class="material-symbols-outlined upload-icon">add_photo_alternate</span>
+              <span class="upload-title">Click to upload payment screenshot</span>
+              <span class="upload-hint">UPI confirmation, bank transfer receipt, etc. (JPG, PNG)</span>
+              <span class="upload-badge" *ngIf="isUploadingScreenshot">Uploading...</span>
+            </label>
+          </div>
+
+          <!-- Screenshot Preview Card -->
+          <div class="screenshot-preview-card" *ngIf="proofImage">
+            <div class="screenshot-preview-thumb" (click)="viewProof(proofImage)" title="Click to view full screenshot">
+              <img [src]="proofImage" alt="Payment Screenshot" />
+              <div class="thumb-zoom-badge">
+                <span class="material-symbols-outlined">zoom_in</span>
+              </div>
+            </div>
+            <div class="screenshot-preview-meta">
+              <span class="screenshot-filename">{{ proofFilename || 'Payment_Screenshot.png' }}</span>
+              <span class="screenshot-status-pill">
+                <span class="material-symbols-outlined font-sm">verified</span> Attached as Reference
+              </span>
+            </div>
+            <button
+              type="button"
+              class="screenshot-remove-btn"
+              (click)="removeScreenshot()"
+              title="Remove screenshot"
+            >
+              <span class="material-symbols-outlined">delete</span>
+            </button>
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="showModal = false">Cancel</button>
         <button class="btn btn-success" (click)="saveSettlement()" [disabled]="isSaving || !amount">
           {{ isSaving ? 'Saving...' : 'Record Payment' }}
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screenshot Proof Viewer Modal -->
+  <div class="modal-backdrop" *ngIf="showProofModal" (click)="showProofModal = false">
+    <div class="modal-dialog proof-viewer-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="font-bold">Payment Proof Screenshot</h3>
+        <button class="close-btn" (click)="showProofModal = false">&times;</button>
+      </div>
+      <div class="modal-body text-center p-4">
+        <img [src]="viewProofUrl" alt="Payment Proof" class="proof-full-preview" />
       </div>
     </div>
   </div>

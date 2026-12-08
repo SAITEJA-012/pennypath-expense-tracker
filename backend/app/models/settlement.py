@@ -19,6 +19,7 @@ class Settlement(Base):
     status = Column(String(50), default="COMPLETED")  # PENDING, COMPLETED, REJECTED
     payment_method = Column(String(100), default="UPI / Cash / Bank Transfer")
     proof_note = Column(Text, nullable=True)
+    proof_image_url = Column(String(500), nullable=True)
     settled_at = Column(DateTime(timezone=True), default=utc_now)
     created_at = Column(DateTime(timezone=True), default=utc_now)
 

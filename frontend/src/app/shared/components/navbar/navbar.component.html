@@ -14,7 +14,7 @@
     <span class="material-symbols-outlined search-icon">search</span>
     <input
       type="text"
-      placeholder="Search groups, trips, expenses..."
+      placeholder="Search groups, expenses..."
       class="search-input"
       [value]="searchQuery"
       (input)="onSearchInput($event)"
@@ -46,28 +46,6 @@
             <span class="search-item-sub">{{ g.members.length }} members • Code: {{ g.invite_code }}</span>
           </div>
           <span class="badge badge-teal">Group</span>
-        </div>
-      </div>
-
-      <!-- Matching Trips -->
-      <div class="search-section" *ngIf="matchingTrips.length > 0">
-        <div class="search-section-title">
-          <span class="material-symbols-outlined">flight_takeoff</span>
-          <span>TRIPS ({{ matchingTrips.length }})</span>
-        </div>
-        <div
-          *ngFor="let t of matchingTrips"
-          class="search-result-item"
-          (click)="selectTrip(t)"
-        >
-          <div class="search-item-avatar bg-blue-light">
-            <span class="material-symbols-outlined">flight_takeoff</span>
-          </div>
-          <div class="search-item-info">
-            <span class="search-item-title">{{ t.name }}</span>
-            <span class="search-item-sub">{{ t.destination || 'Shared Trip' }} • Budget: ₹{{ t.budget || 0 }}</span>
-          </div>
-          <span class="badge badge-blue">Trip</span>
         </div>
       </div>
 
@@ -104,28 +82,48 @@
 
   <!-- Actions -->
   <div class="navbar-actions">
-    <!-- AI Natural Language Button -->
-    <button class="btn btn-outline-primary btn-sm" (click)="openAiEntry.emit()" title="Natural language expense entry">
-      <span class="material-symbols-outlined">auto_awesome</span>
-      <span>AI Magic Entry</span>
-    </button>
+    <div class="navbar-quick-entry" data-tour="quick-actions">
+      <!-- AI Receipt Scanner Button -->
+      <button class="btn btn-outline btn-sm scanner-nav-btn" (click)="openReceiptScanner.emit()" title="Scan Receipt / Bill with Camera">
+        <span class="material-symbols-outlined text-primary">document_scanner</span>
+        <span class="btn-text">Scan Bill</span>
+      </button>
 
-    <!-- Quick Add Expense Button -->
-    <button class="btn btn-primary btn-sm" (click)="openAddExpense.emit()">
-      <span class="material-symbols-outlined">add</span>
-      <span>Add Expense</span>
-    </button>
+      <!-- AI Natural Language Button -->
+      <button class="btn btn-outline-primary btn-sm ai-magic-nav-btn" (click)="openAiEntry.emit()" title="Natural language expense entry">
+        <span class="material-symbols-outlined">auto_awesome</span>
+        <span class="btn-text">AI Magic Entry</span>
+      </button>
 
-    <!-- Theme Mode Toggle Button -->
+      <!-- Quick Add Expense Button -->
+      <button class="btn btn-primary btn-sm add-expense-nav-btn" (click)="openAddExpense.emit()" title="Quick Add Expense">
+        <span class="material-symbols-outlined">add</span>
+        <span class="btn-text">Add Expense</span>
+      </button>
+    </div>
+
+    <!-- Theme Configurator Palette Button -->
     <button
-      class="btn-icon icon-btn theme-toggle-btn"
-      (click)="themeService.toggleTheme()"
-      [title]="themeService.currentTheme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
-      aria-label="Toggle theme"
+      class="btn-icon icon-btn theme-config-btn"
+      data-tour="theme-config"
+      (click)="themeService.toggleConfigurator()"
+      title="Customize Theme & Colors"
+      aria-label="Theme Configurator"
     >
-      <span class="material-symbols-outlined">
-        {{ themeService.currentTheme() === 'dark' ? 'light_mode' : 'dark_mode' }}
-      </span>
+      <span class="material-symbols-outlined">palette</span>
+    </button>
+
+    <!-- Help Net Documentation Button (Beside Theme Configurator) -->
+    <button
+      type="button"
+      class="btn-icon icon-btn help-net-btn"
+      data-tour="help-net"
+      (click)="helpTourService.toggleHelpNet()"
+      title="Help Net — Complete App Guide & Documentation"
+      aria-label="Help Net Documentation"
+    >
+      <span class="material-symbols-outlined">help</span>
+      <span class="help-net-label">Help Net</span>
     </button>
 
     <!-- Notifications dropdown -->
@@ -140,8 +138,31 @@
       <!-- Dropdown menu -->
       <div class="notif-dropdown" *ngIf="showNotifications">
         <div class="notif-header">
-          <h4>Notifications</h4>
-          <button class="text-btn" (click)="markAllRead()">Mark all as read</button>
+          <div class="notif-header-title">
+            <h4>Notifications</h4>
+            <span class="notif-count-pill" *ngIf="notificationService.notifications().length > 0">
+              {{ notificationService.notifications().length }}
+            </span>
+          </div>
+          <div class="notif-header-actions" *ngIf="notificationService.notifications().length > 0">
+            <button
+              type="button"
+              class="notif-action-btn"
+              (click)="markAllRead()"
+              *ngIf="notificationService.unreadCount() > 0"
+              title="Mark all as read"
+            >
+              Mark all read
+            </button>
+            <button
+              type="button"
+              class="notif-action-btn danger"
+              (click)="clearAllNotifications($event)"
+              title="Clear all notifications"
+            >
+              Clear all
+            </button>
+          </div>
         </div>
 
         <div class="notif-list">
@@ -157,10 +178,22 @@
               </span>
             </div>
             <div class="notif-content">
-              <span class="notif-title">{{ n.title }}</span>
+              <div class="notif-title-row">
+                <span class="notif-title">{{ n.title }}</span>
+                <span class="notif-unread-dot" *ngIf="!n.is_read" title="Unread"></span>
+              </div>
               <p class="notif-msg">{{ n.message }}</p>
               <span class="notif-time">{{ n.created_at | date:'short' }}</span>
             </div>
+            <button
+              type="button"
+              class="notif-item-delete-btn"
+              (click)="deleteNotification($event, n.id)"
+              title="Delete notification"
+              aria-label="Delete"
+            >
+              <span class="material-symbols-outlined">delete</span>
+            </button>
           </div>
 
           <div *ngIf="notificationService.notifications().length === 0" class="notif-empty">
@@ -169,11 +202,6 @@
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- Currency Badge -->
-    <div class="currency-tag" *ngIf="authService.currentUser() as user">
-      {{ user.currency_code || 'INR' }}
     </div>
   </div>
 </header>

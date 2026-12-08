@@ -1,4 +1,4 @@
-<aside class="main-sidebar" [class.collapsed]="sidebarService.collapsed()" [class.mobile-open]="sidebarService.mobileOpen()">
+<aside class="main-sidebar" data-tour="sidebar" [class.collapsed]="sidebarService.collapsed()" [class.mobile-open]="sidebarService.mobileOpen()">
   <!-- Brand Logo & Interactive Toggle -->
   <div class="sidebar-brand">
     <div
@@ -11,13 +11,13 @@
       <div class="brand-emblem-wrap">
         <img
           src="assets/images/logo-icon.png"
-          alt="ExpenseMate Emblem"
+          alt="PennyPath Emblem"
           class="brand-emblem-img"
         />
       </div>
       <div class="brand-text-wrap" *ngIf="!sidebarService.collapsed()">
         <div class="brand-title">
-          <span class="brand-expense">Expense</span><span class="brand-mate">Mate</span>
+          <span class="brand-penny">Penny</span><span class="brand-path">Path</span>
         </div>
         <span class="brand-tagline">YOUR FINANCIAL PARTNER</span>
       </div>
@@ -44,7 +44,7 @@
       <span class="nav-label" *ngIf="!sidebarService.collapsed()">Dashboard</span>
     </a>
 
-    <a routerLink="/expenses" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="My Expenses">
+    <a routerLink="/expenses" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="My Expenses &amp; Calendar">
       <span class="material-symbols-outlined">receipt_long</span>
       <span class="nav-label" *ngIf="!sidebarService.collapsed()">My Expenses</span>
     </a>
@@ -52,14 +52,9 @@
     <div class="nav-section-title" *ngIf="!sidebarService.collapsed()">COLLABORATION</div>
     <div class="nav-divider" *ngIf="sidebarService.collapsed()"></div>
 
-    <a routerLink="/groups" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="My Groups">
+    <a routerLink="/groups" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Sharing (Rooms & Trips)">
       <span class="material-symbols-outlined">groups</span>
-      <span class="nav-label" *ngIf="!sidebarService.collapsed()">My Groups</span>
-    </a>
-
-    <a routerLink="/trips" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Trips">
-      <span class="material-symbols-outlined">flight_takeoff</span>
-      <span class="nav-label" *ngIf="!sidebarService.collapsed()">Trips</span>
+      <span class="nav-label" *ngIf="!sidebarService.collapsed()">Sharing</span>
     </a>
 
     <a routerLink="/settlements" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Settlements">
@@ -89,12 +84,14 @@
   <!-- User info card & Logout in Footer -->
   <div class="sidebar-footer">
     <div class="user-chip" *ngIf="authService.currentUser() as user">
-      <div class="user-avatar" [title]="user.full_name + ' (@' + user.username + ')'">
+      <div class="user-avatar" [title]="user.full_name">
         {{ user.full_name ? user.full_name[0].toUpperCase() : 'U' }}
       </div>
       <div class="user-details" *ngIf="!sidebarService.collapsed()">
         <span class="user-name">{{ user.full_name }}</span>
-        <span class="user-handle">&#64;{{ user.username }}</span>
+        <span class="user-status-text">
+          <span class="status-indicator"></span>Active
+        </span>
       </div>
       <button class="logout-btn" (click)="logout()" title="Logout">
         <span class="material-symbols-outlined">logout</span>

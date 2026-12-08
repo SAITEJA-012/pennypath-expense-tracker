@@ -1,0 +1,76 @@
+<div class="lov-container" [class.open]="isOpen" [class.disabled]="isDisabled">
+  <!-- LOV Trigger Button -->
+  <button
+    type="button"
+    class="lov-trigger"
+    (click)="toggleDropdown($event)"
+    [disabled]="isDisabled"
+    aria-haspopup="listbox"
+    [attr.aria-expanded]="isOpen"
+  >
+    <div class="lov-trigger-content">
+      <span class="lov-symbol-badge">{{ selectedCurrency?.symbol || '₹' }}</span>
+      <span class="lov-code">{{ selectedCurrency?.code || 'INR' }}</span>
+      <span class="lov-name">{{ selectedCurrency?.name || 'Indian Rupee' }}</span>
+    </div>
+    <span class="material-symbols-outlined lov-chevron">expand_more</span>
+  </button>
+
+  <!-- LOV Dropdown Panel -->
+  <div class="lov-dropdown" *ngIf="isOpen" role="listbox">
+    <!-- Search Bar in LOV -->
+    <div class="lov-search-wrapper" (click)="$event.stopPropagation()">
+      <span class="material-symbols-outlined lov-search-icon">search</span>
+      <input
+        type="text"
+        class="lov-search-input"
+        placeholder="Search code, country or name..."
+        [(ngModel)]="searchQuery"
+        (click)="$event.stopPropagation()"
+      />
+      <button
+        type="button"
+        *ngIf="searchQuery"
+        class="lov-clear-btn"
+        (click)="clearSearch($event)"
+        title="Clear search"
+      >
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <!-- Currency Options List -->
+    <div class="lov-list-container">
+      <div
+        *ngFor="let c of filteredCurrencies"
+        class="lov-option"
+        [class.selected]="c.code === selectedCode"
+        (click)="selectCurrency(c, $event)"
+        role="option"
+        [attr.aria-selected]="c.code === selectedCode"
+      >
+        <div class="lov-option-left">
+          <span class="lov-option-symbol">{{ c.symbol }}</span>
+          <div class="lov-option-text">
+            <div class="lov-option-headline">
+              <span class="lov-option-code">{{ c.code }}</span>
+              <span class="lov-option-name">{{ c.name }}</span>
+            </div>
+            <span class="lov-option-country">{{ c.country }}</span>
+          </div>
+        </div>
+
+        <span class="material-symbols-outlined lov-check" *ngIf="c.code === selectedCode">
+          check
+        </span>
+      </div>
+
+      <!-- Empty State -->
+      <div class="lov-empty" *ngIf="filteredCurrencies.length === 0">
+        <span class="material-symbols-outlined">search_off</span>
+        <p>No currencies found</p>
+        <span class="lov-empty-sub">Try searching by country or currency code</span>
+      </div>
+    </div>
+  </div>
+</div>

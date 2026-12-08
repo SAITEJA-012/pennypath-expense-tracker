@@ -1,0 +1,117 @@
+<div
+  class="help-net-backdrop"
+  *ngIf="helpTourService.isHelpNetOpen()"
+  (click)="close()"
+>
+  <div
+    class="help-net-dialog"
+    (click)="$event.stopPropagation()"
+    role="dialog"
+    aria-label="Help Net Documentation"
+  >
+    <!-- Header -->
+    <div class="help-net-header">
+      <div class="help-net-title-wrap">
+        <div class="help-net-logo-icon">
+          <span class="material-symbols-outlined">menu_book</span>
+        </div>
+        <div>
+          <h2>Help Net — Application Documentation</h2>
+          <p>Complete step-by-step guide for every feature in PennyPath</p>
+        </div>
+      </div>
+
+      <div class="help-net-header-actions">
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-primary"
+          (click)="replayTour()"
+          title="Replay first-time help suggestions on screen"
+        >
+          <span class="material-symbols-outlined">tips_and_updates</span>
+          <span>Start Guided Tour</span>
+        </button>
+        <button
+          type="button"
+          class="help-net-close-btn"
+          (click)="close()"
+          title="Close Help Net"
+          aria-label="Close"
+        >
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="help-net-search-bar">
+      <span class="material-symbols-outlined">search</span>
+      <input
+        type="text"
+        placeholder="Search any step, feature, split rule, report filter, or theme setting..."
+        [(ngModel)]="searchQuery"
+        (input)="onSearchChange()"
+      />
+      <button
+        type="button"
+        *ngIf="searchQuery"
+        class="help-search-clear"
+        (click)="searchQuery = ''; onSearchChange()"
+      >
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <!-- Body Layout: Left Chapter Index + Right Step-by-Step Guide -->
+    <div class="help-net-body" *ngIf="filteredSections.length > 0; else noHelpResults">
+      <aside class="help-net-sidebar">
+        <button
+          type="button"
+          *ngFor="let sec of filteredSections"
+          class="help-nav-item"
+          [class.active]="selectedSection.id === sec.id"
+          (click)="selectSection(sec)"
+        >
+          <span class="material-symbols-outlined">{{ sec.icon }}</span>
+          <span>{{ sec.title }}</span>
+        </button>
+      </aside>
+
+      <section class="help-net-content">
+        <div class="doc-section-header">
+          <div class="doc-section-icon">
+            <span class="material-symbols-outlined">{{ selectedSection.icon }}</span>
+          </div>
+          <div>
+            <h3>{{ selectedSection.title }}</h3>
+            <p>{{ selectedSection.summary }}</p>
+          </div>
+        </div>
+
+        <div class="doc-steps-list">
+          <div class="doc-step-card" *ngFor="let step of selectedSection.steps">
+            <div class="doc-step-title">{{ step.title }}</div>
+            <div class="doc-step-detail">{{ step.detail }}</div>
+          </div>
+        </div>
+
+        <div class="doc-tip-callout">
+          <span class="material-symbols-outlined">lightbulb</span>
+          <div>
+            <strong>Pro Tip:</strong> {{ selectedSection.tip }}
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <ng-template #noHelpResults>
+      <div class="help-net-empty">
+        <span class="material-symbols-outlined">search_off</span>
+        <p>No documentation steps match "<strong>{{ searchQuery }}</strong>".</p>
+        <button type="button" class="btn btn-sm btn-outline" (click)="searchQuery = ''; onSearchChange()">
+          Reset Search
+        </button>
+      </div>
+    </ng-template>
+  </div>
+</div>

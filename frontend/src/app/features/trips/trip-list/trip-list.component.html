@@ -31,6 +31,13 @@
               {{ t.destination }}
             </span>
           </div>
+          <button
+            class="btn-icon-sm text-danger card-delete-btn"
+            (click)="deleteTrip(t, $event)"
+            title="Delete Trip"
+          >
+            <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
+          </button>
         </div>
 
         <div class="trip-dates" *ngIf="t.start_date">
@@ -48,10 +55,10 @@
       </div>
 
       <div class="card-footer trip-footer">
-        <span class="text-muted font-sm">Created {{ t.created_at | date:'mediumDate' }}</span>
+        <span class="date-text">Created {{ t.created_at | date:'mediumDate' }}</span>
         <a [routerLink]="['/trips', t.id]" class="btn btn-sm btn-outline-primary">
           <span>View Trip</span>
-          <span class="material-symbols-outlined">arrow_forward</span>
+          <span class="material-symbols-outlined font-sm">arrow_forward</span>
         </a>
       </div>
     </div>

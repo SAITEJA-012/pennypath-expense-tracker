@@ -1,21 +1,11 @@
 <div class="page-container">
-  <!-- Page Header -->
+  <!-- Page Header (Clean, balanced layout inspired by reference) -->
   <div class="page-header">
     <div>
       <h1 class="page-title">
-        Good day, {{ authService.currentUser()?.full_name?.split(' ')?.at(0) || 'there' }} 👋
+        Good day, {{ authService.currentUser()?.full_name?.split(' ')?.at(0) || 'there' }}
       </h1>
-      <p class="page-subtitle">Here is your financial overview and group activity snapshot.</p>
-    </div>
-    <div class="header-actions">
-      <a routerLink="/expenses" class="btn btn-outline">
-        <span class="material-symbols-outlined">receipt_long</span>
-        <span>All Expenses</span>
-      </a>
-      <a routerLink="/groups" class="btn btn-primary">
-        <span class="material-symbols-outlined">group_add</span>
-        <span>My Groups</span>
-      </a>
+      <p class="page-subtitle">Your month at a glance</p>
     </div>
   </div>
 
@@ -26,8 +16,22 @@
   </div>
 
   <div *ngIf="!isLoading && summary">
-    <!-- Row 1: KPI Stat Cards -->
-    <div class="grid-4 mb-6">
+    <!-- Status Summary Callout Banner (Matches reference screen) -->
+    <div class="status-summary-banner">
+      <div class="status-banner-content">
+        <span class="material-symbols-outlined status-banner-icon">check_circle</span>
+        <span>
+          <strong>{{ summary.month_over_month_change_pct <= 0 ? 'On track.' : 'Spend alert.' }}</strong>
+          {{ summary.month_over_month_change_pct <= 0 ? ('Spending is steady and ' + (summary.month_over_month_change_pct * -1) + '% under last month.') : ('Spending is ' + summary.month_over_month_change_pct + '% above last month.') }}
+        </span>
+      </div>
+      <span class="badge badge-teal" *ngIf="insights">
+        Health Score: {{ insights.monthly_health_score }}/100
+      </span>
+    </div>
+
+    <!-- Row 1: KPI Stat Cards (Clean, minimal, 4-column) -->
+    <div class="grid-4 mb-6" data-tour="summary-cards">
       <!-- Total Personal Spending This Month -->
       <div class="stat-card">
         <div class="stat-icon bg-teal-light text-teal">
@@ -48,15 +52,19 @@
       <!-- Remaining Monthly Budget -->
       <div class="stat-card">
         <div class="stat-icon bg-blue-light text-blue">
-          <span class="material-symbols-outlined">account_balance</span>
+          <span class="material-symbols-outlined">account_balance_wallet</span>
         </div>
         <div class="stat-info">
           <span class="stat-label">Remaining Budget</span>
           <span class="stat-value">
             {{ summary.remaining_monthly_budget !== null ? '₹' + (summary.remaining_monthly_budget | number:'1.2-2') : 'Not Set' }}
           </span>
+          <!-- Mini Progress Bar if limit is set -->
+          <div class="mini-progress-bar mt-1" *ngIf="summary.monthly_budget_limit">
+            <b [style.width]="getBudgetProgressPct() + '%'" [class.bg-rose]="getBudgetProgressPct() >= 90" [class.bg-green]="getBudgetProgressPct() < 80"></b>
+          </div>
           <span class="stat-subtext" *ngIf="summary.monthly_budget_limit">
-            Limit: ₹{{ summary.monthly_budget_limit | number:'1.0-0' }}
+            Limit: ₹{{ summary.monthly_budget_limit | number:'1.0-0' }} ({{ getBudgetProgressPct() }}% used)
           </span>
           <span class="stat-subtext" *ngIf="!summary.monthly_budget_limit">
             <a routerLink="/budgets" class="link-primary">+ Set monthly limit</a>
@@ -67,7 +75,7 @@
       <!-- Group Debt: You Owe -->
       <div class="stat-card">
         <div class="stat-icon bg-rose-light text-rose">
-          <span class="material-symbols-outlined">call_made</span>
+          <span class="material-symbols-outlined">arrow_outward</span>
         </div>
         <div class="stat-info">
           <span class="stat-label">You Owe Others</span>
@@ -75,7 +83,7 @@
             ₹{{ summary.total_owed_to_others | number:'1.2-2' }}
           </span>
           <span class="stat-subtext">
-            <a routerLink="/settlements" class="link-primary">View settlements →</a>
+            <a routerLink="/settlements" class="link-primary">View settlements &rarr;</a>
           </span>
         </div>
       </div>
@@ -83,7 +91,7 @@
       <!-- Group Credit: You are Owed -->
       <div class="stat-card">
         <div class="stat-icon bg-green-light text-green">
-          <span class="material-symbols-outlined">call_received</span>
+          <span class="material-symbols-outlined">south_west</span>
         </div>
         <div class="stat-info">
           <span class="stat-label">You Are Owed</span>
@@ -91,53 +99,93 @@
             ₹{{ summary.total_owed_by_others | number:'1.2-2' }}
           </span>
           <span class="stat-subtext">
-            {{ summary.total_owed_by_others > 0 ? 'From shared group expenses' : 'All balances settled' }}
+            {{ summary.total_owed_by_others > 0 ? 'Across shared expenses' : 'All balances settled' }}
           </span>
         </div>
       </div>
     </div>
 
-    <!-- Row 2: AI Insights Banner (If available) -->
-    <div class="ai-banner mb-6" *ngIf="insights">
+    <!-- Row 2: AI Financial Insights Section (Restrained, elegant) -->
+    <div class="ai-banner mb-6" *ngIf="insights && insights.insights && insights.insights.length > 0">
       <div class="ai-banner-header">
         <div class="ai-title">
           <span class="material-symbols-outlined text-purple">auto_awesome</span>
           <h4>AI Financial Health & Insights</h4>
         </div>
-        <span class="badge badge-lavender">Health Score: {{ insights.monthly_health_score }}/100</span>
+        <span class="badge badge-lavender">Score: {{ insights.monthly_health_score }}/100</span>
       </div>
       <div class="ai-insights-grid">
         <div *ngFor="let item of insights.insights" class="insight-pill" [class.warning]="item.type === 'WARNING'">
           <span class="material-symbols-outlined">
             {{ item.type === 'WARNING' ? 'warning' : item.type === 'PRAISE' ? 'thumb_up' : 'lightbulb' }}
           </span>
-          <div>
+          <div class="insight-text">
             <strong>{{ item.title }}:</strong> {{ item.description }}
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Row 3: Charts Grid -->
+    <!-- Row 3: Modern Charts Grid (Category Breakdown + 6-Month Spending Trend) -->
     <div class="grid-2 mb-6">
       <!-- Category Breakdown Chart -->
       <div class="card">
-        <div class="card-header">
-          <h3>Category Breakdown</h3>
-          <span class="badge badge-teal" *ngIf="summary.largest_category">Top: {{ summary.largest_category }}</span>
+        <div class="card-header flex-between">
+          <div class="header-left-title">
+            <h3>Category Breakdown</h3>
+            <span class="badge badge-teal" *ngIf="summary.largest_category">Top: {{ summary.largest_category }}</span>
+          </div>
+
+          <!-- Mode Toggle: Amount vs Count -->
+          <div class="chart-mode-pills" *ngIf="summary.category_breakdown.length > 0">
+            <button
+              type="button"
+              class="mode-pill-btn"
+              [class.active]="categoryChartMode === 'amount'"
+              (click)="setCategoryChartMode('amount')"
+            >
+              ₹ Amount
+            </button>
+            <button
+              type="button"
+              class="mode-pill-btn"
+              [class.active]="categoryChartMode === 'count'"
+              (click)="setCategoryChartMode('count')"
+            >
+              # Count
+            </button>
+          </div>
         </div>
         <div class="card-body chart-wrapper">
           <canvas #categoryChart></canvas>
           <div *ngIf="summary.category_breakdown.length === 0" class="empty-state">
             <p>No expenses recorded this month yet.</p>
           </div>
+
+          <!-- Detailed Category List Below Chart -->
+          <div class="cat-summary-list mt-3" *ngIf="summary.category_breakdown.length > 0">
+            <div class="cat-summary-item" *ngFor="let cat of summary.category_breakdown">
+              <div class="cat-summary-left">
+                <span class="cat-legend-dot" [style.backgroundColor]="cat.color || '#0d9488'"></span>
+                <span class="cat-legend-name">{{ cat.category_name }}</span>
+                <span class="cat-legend-count text-muted font-xs">({{ cat.count || 1 }} txn{{ (cat.count || 1) === 1 ? '' : 's' }})</span>
+              </div>
+              <div class="cat-summary-right">
+                <strong class="cat-legend-amt">₹{{ cat.amount | number:'1.2-2' }}</strong>
+                <span class="cat-legend-pct font-xs text-muted">{{ cat.percentage }}%</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Spending Trend Chart -->
+      <!-- 6-Month Spending Trend Chart -->
       <div class="card">
-        <div class="card-header">
-          <h3>6-Month Spending Trend</h3>
+        <div class="card-header flex-between">
+          <div>
+            <h3>Six-Month Trend</h3>
+            <span class="text-muted font-xs">Monthly spend progression</span>
+          </div>
           <span class="badge badge-blue">Personal vs Group</span>
         </div>
         <div class="card-body chart-wrapper">
@@ -146,10 +194,13 @@
       </div>
     </div>
 
-    <!-- Row 4: Recent Expenses Table -->
+    <!-- Row 4: Recent Transactions Table -->
     <div class="card">
-      <div class="card-header">
-        <h3>Recent Transactions</h3>
+      <div class="card-header flex-between">
+        <div>
+          <h3>Recent Transactions</h3>
+          <span class="text-muted font-xs">Latest activity</span>
+        </div>
         <a routerLink="/expenses" class="btn btn-sm btn-outline">View All</a>
       </div>
       <div class="card-body p-0">
@@ -163,6 +214,7 @@
                 <th>Payer</th>
                 <th>Split Type</th>
                 <th class="text-right">Amount</th>
+                <th class="text-center" style="width: 70px;">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -186,9 +238,14 @@
                 <td class="text-right font-bold">
                   ₹{{ exp.amount | number:'1.2-2' }}
                 </td>
+                <td class="text-center">
+                  <button class="btn-icon-xs text-danger" (click)="deleteExpense(exp.id)" title="Delete Transaction">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
+                  </button>
+                </td>
               </tr>
               <tr *ngIf="summary.recent_expenses.length === 0">
-                <td colspan="6" class="text-center py-6 text-muted">
+                <td colspan="7" class="text-center py-6 text-muted">
                   No recent expenses recorded yet. Click "+ Add Expense" or "AI Magic Entry" above to add your first expense!
                 </td>
               </tr>

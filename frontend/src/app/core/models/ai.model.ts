@@ -8,6 +8,9 @@ export interface NaturalLanguageParseResult {
   merchant?: string;
   notes?: string;
   confidence: number;
+  scope?: 'PERSONAL' | 'GROUP' | string;
+  group_id?: number | null;
+  group_name?: string | null;
 }
 
 export interface CategorizeResult {
@@ -46,3 +49,25 @@ export interface DuplicateCheckResult {
   }[];
   reason?: string;
 }
+
+export interface ReceiptItem {
+  name: string;
+  amount?: number;
+  quantity?: number;
+}
+
+export interface ReceiptScanResult {
+  merchant?: string;
+  title?: string;
+  amount?: number;
+  currency: string;
+  date?: string;
+  category_id?: number;
+  category_name?: string;
+  tax_amount?: number;
+  items: ReceiptItem[];
+  confidence: number;
+  raw_text?: string;
+  engine_used: string;
+}
+

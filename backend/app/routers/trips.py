@@ -155,3 +155,19 @@ def get_trip_balances(
 
     summary = compute_balances_and_settlements(db, trip_id=trip_id)
     return summary
+
+@router.delete("/{trip_id}")
+def delete_trip(
+    trip_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    trip = db.query(Trip).filter(Trip.id == trip_id).first()
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    if trip.creator_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the trip creator can delete this trip")
+
+    db.delete(trip)
+    db.commit()
+    return {"message": "Trip deleted successfully"}

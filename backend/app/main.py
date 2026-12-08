@@ -1,11 +1,20 @@
 import os
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone, timedelta
+from decimal import Decimal
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 from app.config import settings
 from app.database import engine, Base, SessionLocal
-from app.models.expense import ExpenseCategory
+from app.models.expense import ExpenseCategory, Expense, ExpenseSplit
+from app.models.user import User
+from app.models.group import Group, GroupMember
+from app.models.settlement import Settlement
+from app.models.budget import Budget
+from app.models.notification import Notification
+from app.services.auth import get_password_hash
 from app.routers import (
     auth_router,
     users_router,
@@ -19,17 +28,32 @@ from app.routers import (
     ai_router
 )
 
+def ensure_schema_columns():
+    """Safely adds new Sharing columns to existing SQLite tables if missing."""
+    try:
+        with engine.begin() as conn:
+            cols = [row[1] for row in conn.execute(text("PRAGMA table_info(groups)")).fetchall()]
+            if "group_type" not in cols:
+                conn.execute(text("ALTER TABLE groups ADD COLUMN group_type VARCHAR(30) DEFAULT 'ROOM'"))
+            if "target_members" not in cols:
+                conn.execute(text("ALTER TABLE groups ADD COLUMN target_members INTEGER DEFAULT 3"))
+    except Exception as e:
+        print(f"Schema migration check note: {e}")
+
 # Seed default categories if missing
 def seed_default_categories():
     db = SessionLocal()
     try:
         defaults = [
             ("Food & Dining", "utensils", "#f97316"),
-            ("Transportation", "car", "#0284c7"),
             ("Groceries", "shopping-cart", "#16a34a"),
-            ("Shopping", "shopping-bag", "#9333ea"),
-            ("Entertainment", "film", "#ec4899"),
+            ("Rent & Housing", "home", "#6366f1"),
+            ("Travel & Commute", "car", "#0284c7"),
+            ("Transportation", "car", "#0284c7"),
             ("Utilities & Bills", "zap", "#eab308"),
+            ("Gas & Fuel", "fuel", "#ef4444"),
+            ("Entertainment", "film", "#ec4899"),
+            ("Shopping", "shopping-bag", "#9333ea"),
             ("Travel & Stays", "plane", "#0d9488"),
             ("Health & Medical", "heart-pulse", "#ef4444"),
             ("Personal Care", "sparkles", "#8b5cf6"),
@@ -37,22 +61,210 @@ def seed_default_categories():
             ("Investments & Savings", "trending-up", "#10b981"),
             ("Other", "more-horizontal", "#64748b")
         ]
-        existing_count = db.query(ExpenseCategory).filter(ExpenseCategory.is_default == True).count()
-        if existing_count == 0:
-            for name, icon, color in defaults:
+        existing_names = {
+            c.name.lower()
+            for c in db.query(ExpenseCategory).filter(ExpenseCategory.is_default == True).all()
+        }
+        added = False
+        for name, icon, color in defaults:
+            if name.lower() not in existing_names:
                 cat = ExpenseCategory(name=name, icon=icon, color=color, is_default=True)
                 db.add(cat)
+                added = True
+        if added:
             db.commit()
     except Exception as e:
         print(f"Error seeding categories: {e}")
     finally:
         db.close()
 
+
+def seed_demo_data():
+    """Creates idempotent dummy demo accounts with realistic sample data so new users can explore PennyPath."""
+    db = SessionLocal()
+    try:
+        demo_specs = [
+            ("demo_alex", "alex.demo@pennypath.app", "Alex Rivera"),
+            ("demo_priya", "priya.demo@pennypath.app", "Priya Sharma"),
+            ("demo_rohan", "rohan.demo@pennypath.app", "Rohan Verma"),
+        ]
+        demo_hash = get_password_hash("Demo@1234")
+        users = {}
+        for uname, email, full_name in demo_specs:
+            user = db.query(User).filter(User.username == uname).first()
+            if not user:
+                user = User(
+                    email=email,
+                    username=uname,
+                    full_name=full_name,
+                    hashed_password=demo_hash,
+                    currency_code="INR",
+                    is_active=True,
+                )
+                db.add(user)
+                db.commit()
+                db.refresh(user)
+            users[uname] = user
+
+        alex = users["demo_alex"]
+        priya = users["demo_priya"]
+        rohan = users["demo_rohan"]
+
+        # Only populate sample expenses/groups if Alex has no expenses yet
+        existing_count = db.query(Expense).filter(Expense.creator_id == alex.id).count()
+        if existing_count > 0:
+            return
+
+        cats = {c.name.lower(): c.id for c in db.query(ExpenseCategory).all()}
+        default_cat_id = next(iter(cats.values()), None)
+        if not default_cat_id:
+            return
+
+        def cat_id(name: str) -> int:
+            return cats.get(name.lower(), default_cat_id)
+
+        now = datetime.now(timezone.utc)
+        month_str = now.strftime("%Y-%m")
+        day_start = now.replace(hour=9, minute=30, second=0, microsecond=0)
+
+        def days_ago(n: int, hour: int = 10) -> datetime:
+            target = (day_start - timedelta(days=n)).replace(hour=hour, minute=15)
+            if n <= 6 and target.month != now.month:
+                return now.replace(day=1, hour=hour, minute=15)
+            return target
+
+        # 1. Personal Expenses for Alex
+        personal_items = [
+            ("Morning Coffee & Croissant", "280.00", "Food & Dining", days_ago(0, 9), "Blue Tokai"),
+            ("Metro Commute Pass", "650.00", "Travel & Commute", days_ago(1, 10), "Metro Rail"),
+            ("Weekly Fresh Groceries", "1450.00", "Groceries", days_ago(2, 18), "Nature's Basket"),
+            ("Fiber Broadband Bill", "999.00", "Utilities & Bills", days_ago(3, 11), "ACT Fibernet"),
+            ("Weekend Movie Tickets", "520.00", "Entertainment", days_ago(4, 19), "PVR Cinemas"),
+            ("Pharmacy & Vitamins", "340.00", "Health & Medical", days_ago(5, 16), "Apollo Pharmacy"),
+            ("Last Month Dining Out", "1850.00", "Food & Dining", day_start - timedelta(days=33), "Toit Brewpub"),
+            ("Last Month Groceries", "2100.00", "Groceries", day_start - timedelta(days=38), "BigBasket"),
+        ]
+        for title, amt, cname, dt, merchant in personal_items:
+            db.add(Expense(
+                title=title,
+                amount=Decimal(amt),
+                currency="INR",
+                date=dt,
+                category_id=cat_id(cname),
+                payer_id=alex.id,
+                creator_id=alex.id,
+                group_id=None,
+                split_method="EQUAL",
+                merchant=merchant,
+                notes="Sample personal expense",
+            ))
+
+        # 2. Shared Room Workspace with Alex, Priya, Rohan
+        grp = db.query(Group).filter(Group.invite_code == "DEMO4B").first()
+        if not grp:
+            grp = Group(
+                name="Apartment 4B Roommates",
+                description="Monthly rent, utilities, and shared household bills",
+                group_type="ROOM",
+                target_members=3,
+                created_by_id=alex.id,
+                invite_code="DEMO4B",
+            )
+            db.add(grp)
+            db.commit()
+            db.refresh(grp)
+            db.add_all([
+                GroupMember(group_id=grp.id, user_id=alex.id, role="admin"),
+                GroupMember(group_id=grp.id, user_id=priya.id, role="member"),
+                GroupMember(group_id=grp.id, user_id=rohan.id, role="member"),
+            ])
+            db.commit()
+
+        shared_bills = [
+            ("Monthly Apartment Rent", "18000.00", "Rent & Housing", alex.id, days_ago(1, 10), "Landlord Transfer"),
+            ("Electricity & Wi-Fi Bill", "2400.00", "Utilities & Bills", priya.id, days_ago(2, 14), "BESCOM & JioFiber"),
+            ("Shared Kitchen Groceries", "1800.00", "Groceries", rohan.id, days_ago(0, 12), "DMart"),
+        ]
+        for title, total_amt, cname, payer_id, dt, merchant in shared_bills:
+            total_dec = Decimal(total_amt)
+            share_dec = (total_dec / Decimal(3)).quantize(Decimal("0.01"))
+            ge = Expense(
+                title=title,
+                amount=total_dec,
+                currency="INR",
+                date=dt,
+                category_id=cat_id(cname),
+                payer_id=payer_id,
+                creator_id=payer_id,
+                group_id=grp.id,
+                split_method="EQUAL",
+                merchant=merchant,
+                notes="Shared 3-way split in Apartment 4B Roommates",
+            )
+            db.add(ge)
+            db.commit()
+            db.refresh(ge)
+            db.add_all([
+                ExpenseSplit(expense_id=ge.id, user_id=alex.id, allocated_amount=share_dec),
+                ExpenseSplit(expense_id=ge.id, user_id=priya.id, allocated_amount=share_dec),
+                ExpenseSplit(expense_id=ge.id, user_id=rohan.id, allocated_amount=share_dec),
+            ])
+
+        # 3. Sample Confirmed Settlement
+        db.add(Settlement(
+            group_id=grp.id,
+            payer_id=rohan.id,
+            payee_id=alex.id,
+            amount=Decimal("2000.00"),
+            currency="INR",
+            status="COMPLETED",
+            payment_method="UPI",
+            proof_note="Partial rent transfer via GPay",
+            settled_at=days_ago(0, 14),
+        ))
+
+        # 4. Sample Monthly Budgets for Alex
+        db.add_all([
+            Budget(user_id=alex.id, category_id=None, month_year=month_str, amount_limit=Decimal("30000.00"), alert_threshold=80),
+            Budget(user_id=alex.id, category_id=cat_id("Food & Dining"), month_year=month_str, amount_limit=Decimal("5000.00"), alert_threshold=80),
+            Budget(user_id=alex.id, category_id=cat_id("Groceries"), month_year=month_str, amount_limit=Decimal("4000.00"), alert_threshold=80),
+        ])
+
+        # 5. Welcome Notifications
+        db.add_all([
+            Notification(
+                user_id=alex.id,
+                title="Welcome to PennyPath Demo",
+                message="Explore Dashboard insights, My Expenses Calendar, Sharing splits, and Reports.",
+                type="INFO",
+                is_read=False,
+                link="/dashboard",
+            ),
+            Notification(
+                user_id=alex.id,
+                title="Shared Bill Added",
+                message="Priya Sharma added Electricity & Wi-Fi Bill (₹2,400.00) in Apartment 4B Roommates.",
+                type="EXPENSE",
+                is_read=False,
+                link=f"/groups/{grp.id}",
+            ),
+        ])
+
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        print(f"Error seeding demo data: {e}")
+    finally:
+        db.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: create tables and seed default categories
+    # Startup: create tables, ensure columns, and seed default categories + demo data
     Base.metadata.create_all(bind=engine)
+    ensure_schema_columns()
     seed_default_categories()
+    seed_demo_data()
     yield
     # Shutdown
 

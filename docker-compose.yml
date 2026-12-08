@@ -3,17 +3,17 @@ version: '3.8'
 services:
   db:
     image: postgres:16-alpine
-    container_name: expensemate_db
+    container_name: pennypath_db
     environment:
-      POSTGRES_USER: expensemate
-      POSTGRES_PASSWORD: expensemate_secure_pass
-      POSTGRES_DB: expensemate_db
+      POSTGRES_USER: pennypath
+      POSTGRES_PASSWORD: pennypath_secure_pass
+      POSTGRES_DB: pennypath_db
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U expensemate -d expensemate_db"]
+      test: ["CMD-SHELL", "pg_isready -U pennypath -d pennypath_db"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -22,11 +22,11 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: expensemate_backend
+    container_name: pennypath_backend
     restart: always
     environment:
-      DATABASE_URL: postgresql://expensemate:expensemate_secure_pass@db:5432/expensemate_db
-      SECRET_KEY: expensemate-production-secret-key-change-me
+      DATABASE_URL: postgresql://pennypath:pennypath_secure_pass@db:5432/pennypath_db
+      SECRET_KEY: pennypath-production-secret-key-change-me
       AI_ENABLED: "True"
     ports:
       - "8000:8000"
@@ -40,7 +40,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: expensemate_frontend
+    container_name: pennypath_frontend
     restart: always
     ports:
       - "4200:80"

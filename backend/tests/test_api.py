@@ -91,3 +91,39 @@ def test_natural_language_ai_parser(client):
     assert float(res["amount"]) == 850.00
     assert res["category_name"] == "Food & Dining"
     assert res["merchant"] == "KFC"
+
+def test_receipt_text_parser(client):
+    client.post("/api/auth/register", json={
+        "email": "receiptuser@example.com",
+        "username": "receiptuser",
+        "full_name": "Receipt User",
+        "password": "Password123!"
+    })
+    r_login = client.post("/api/auth/login", json={"username": "receiptuser", "password": "Password123!"})
+    token = r_login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    sample_receipt_text = """
+    STARBUCKS COFFEE
+    Store #4512 Bangalore
+    Tax Invoice
+    Date: 19/10/2026
+    
+    1  Caffe Latte     280.00
+    1  Butter Croissant 160.00
+    ----------------------------
+    CGST 2.5%           11.00
+    SGST 2.5%           11.00
+    TOTAL AMOUNT:      ₹462.00
+    ----------------------------
+    Thank you for visiting!
+    """
+
+    r_scan = client.post("/api/ai/parse-receipt-text", json={"text": sample_receipt_text}, headers=headers)
+    assert r_scan.status_code == 200
+    data = r_scan.json()
+    assert "STARBUCKS" in data["merchant"].upper()
+    assert float(data["amount"]) == 462.00
+    assert data["category_name"] == "Food & Dining"
+    assert str(data["date"]) == "2026-10-19"
+

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Chart } from 'chart.js/auto';
 import { AnalyticsService } from '../../core/services/analytics.service';
+import { ExpenseService } from '../../core/services/expense.service';
 import { AiService } from '../../core/services/ai.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
@@ -18,6 +19,7 @@ import { SpendingInsightsResponse } from '../../core/models/ai.model';
 })
 export class DashboardComponent implements OnInit, AfterViewInit {
   analyticsService = inject(AnalyticsService);
+  expenseService = inject(ExpenseService);
   aiService = inject(AiService);
   authService = inject(AuthService);
   themeService = inject(ThemeService);
@@ -34,10 +36,11 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   constructor() {
     effect(() => {
-      // Re-render charts when user switches between dark and light themes
-      const _ = this.themeService.currentTheme();
+      // Re-render charts when user switches between dark and light themes or primary colors
+      const _mode = this.themeService.currentTheme();
+      const _primary = this.themeService.primaryColor();
       if (this.summary) {
-        this.renderCharts();
+        setTimeout(() => this.renderCharts(), 50);
       }
     });
   }
@@ -69,6 +72,13 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     });
   }
 
+  categoryChartMode: 'amount' | 'count' = 'amount';
+
+  setCategoryChartMode(mode: 'amount' | 'count') {
+    this.categoryChartMode = mode;
+    this.renderCharts();
+  }
+
   renderCharts() {
     if (!this.summary) return;
 
@@ -83,12 +93,16 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
       const ctx = this.categoryChartRef.nativeElement.getContext('2d');
       if (ctx) {
+        const isCount = this.categoryChartMode === 'count';
+        const totalCount = this.summary.category_breakdown.reduce((acc, c) => acc + (c.count || 1), 0);
+        const chartData = this.summary.category_breakdown.map(c => isCount ? (c.count || 1) : c.amount);
+
         this.catChartInstance = new Chart(ctx, {
           type: 'doughnut',
           data: {
             labels: this.summary.category_breakdown.map(c => c.category_name),
             datasets: [{
-              data: this.summary.category_breakdown.map(c => c.amount),
+              data: chartData,
               backgroundColor: this.summary.category_breakdown.map(c => c.color || '#0d9488'),
               borderWidth: 2,
               borderColor: borderColor
@@ -105,9 +119,22 @@ export class DashboardComponent implements OnInit, AfterViewInit {
                   font: { size: 12, family: 'Plus Jakarta Sans' },
                   color: textColor
                 }
+              },
+              tooltip: {
+                callbacks: {
+                  label: (context: any) => {
+                    const item = this.summary!.category_breakdown[context.dataIndex];
+                    if (isCount) {
+                      const pct = totalCount > 0 ? Math.round(((item.count || 1) / totalCount) * 100) : 0;
+                      return ` ${item.category_name}: ${item.count || 1} txn${(item.count || 1) === 1 ? '' : 's'} (${pct}%)`;
+                    } else {
+                      return ` ${item.category_name}: ₹${Number(item.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })} (${item.percentage}%)`;
+                    }
+                  }
+                }
               }
             },
-            cutout: '70%'
+            cutout: '68%'
           }
         });
       }
@@ -118,6 +145,8 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       if (this.trendChartInstance) this.trendChartInstance.destroy();
 
       const ctx2 = this.trendChartRef.nativeElement.getContext('2d');
+      const primaryHex = (typeof window !== 'undefined' ? getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() : '') || '#8b5cf6';
+
       if (ctx2) {
         this.trendChartInstance = new Chart(ctx2, {
           type: 'bar',
@@ -127,13 +156,13 @@ export class DashboardComponent implements OnInit, AfterViewInit {
               {
                 label: 'Personal (₹)',
                 data: this.summary.spending_trend.map(t => t.personal_amount),
-                backgroundColor: '#0ea5e9', // Sky Blue primary
+                backgroundColor: primaryHex,
                 borderRadius: 6
               },
               {
                 label: 'Shared / Group (₹)',
                 data: this.summary.spending_trend.map(t => t.group_amount),
-                backgroundColor: '#38bdf8', // Lighter Sky Blue
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.2)' : '#DDE4F0',
                 borderRadius: 6
               }
             ]
@@ -173,4 +202,19 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     const pct = (this.summary.total_personal_spending_this_month / this.summary.monthly_budget_limit) * 100;
     return Math.min(100, Math.round(pct));
   }
+
+  deleteExpense(id: number) {
+    if (confirm('Are you sure you want to delete this transaction?')) {
+      this.expenseService.deleteExpense(id).subscribe({
+        next: () => {
+          this.loadData();
+        },
+        error: (err) => {
+          console.error('Failed to delete expense', err);
+          alert('Failed to delete transaction');
+        }
+      });
+    }
+  }
 }
+

@@ -12,7 +12,7 @@ from app.database import Base, get_db
 from app.main import app
 from app.models.expense import ExpenseCategory
 
-SQLALCHEMY_DATABASE_URL = "sqlite:///./test_expense_mate.db"
+SQLALCHEMY_DATABASE_URL = "sqlite:///./test_pennypath.db"
 
 engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -39,9 +39,9 @@ def setup_test_db():
     db.close()
     yield
     Base.metadata.drop_all(bind=engine)
-    if os.path.exists("./test_expense_mate.db"):
+    if os.path.exists("./test_pennypath.db"):
         try:
-            os.remove("./test_expense_mate.db")
+            os.remove("./test_pennypath.db")
         except Exception:
             pass
 

@@ -13,6 +13,7 @@ class SettlementCreate(BaseModel):
     currency: Optional[str] = "INR"
     payment_method: Optional[str] = "UPI / Cash / Transfer"
     proof_note: Optional[str] = None
+    proof_image_url: Optional[str] = None
     status: Optional[str] = "COMPLETED"
 
 class SettlementOut(BaseModel):
@@ -26,6 +27,7 @@ class SettlementOut(BaseModel):
     status: str
     payment_method: Optional[str] = None
     proof_note: Optional[str] = None
+    proof_image_url: Optional[str] = None
     settled_at: datetime
     created_at: datetime
     payer: Optional[UserOut] = None

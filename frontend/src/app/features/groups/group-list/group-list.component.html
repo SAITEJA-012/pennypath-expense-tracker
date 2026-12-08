@@ -1,18 +1,45 @@
-<div class="page-container">
+<div class="page-container sharing-hub-page">
   <!-- Header -->
   <div class="page-header">
     <div>
-      <h1 class="page-title">My Groups</h1>
-      <p class="page-subtitle">Collaborate with roommates, friends, and family on shared expenses.</p>
+      <h1 class="page-title">Sharing Hub</h1>
+      <p class="page-subtitle">Collaborate and track shared bills with roommates or travel companions.</p>
     </div>
     <div class="header-actions">
-      <button class="btn btn-outline" (click)="showJoinModal = true; errorMessage = ''">
+      <button class="btn btn-outline" (click)="openJoinModal('ROOM')">
         <span class="material-symbols-outlined">key</span>
-        <span>Join with Code</span>
+        <span>Join with Passkey</span>
       </button>
-      <button class="btn btn-primary" (click)="showCreateModal = true; errorMessage = ''">
+      <button class="btn btn-primary" (click)="openCreateModal('ROOM')">
         <span class="material-symbols-outlined">add</span>
-        <span>Create Group</span>
+        <span>New Sharing Group</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Info Note Banner (Inspired by RupeeRoute Sharing Hub) -->
+  <div class="hub-note-card mb-6">
+    <span class="note-pill">
+      <span class="material-symbols-outlined font-sm">push_pin</span>
+      <span>NOTE</span>
+    </span>
+    <p class="hub-note-text">
+      Choose <strong>Room Sharing</strong> or <strong>Trip Sharing</strong> to track shared bills, split expenses cleanly among participants, inspect per-category spends, and settle balances with zero confusion.
+    </p>
+  </div>
+
+  <!-- Filter Pills Bar -->
+  <div class="hub-filter-bar mb-4" *ngIf="groups.length > 0">
+    <h3 class="section-heading">Your Sharing Workspaces ({{ filteredGroups.length }})</h3>
+    <div class="filter-chips">
+      <button type="button" class="ch" [class.active]="modeFilter === 'ALL'" (click)="setModeFilter('ALL')">
+        All ({{ groups.length }})
+      </button>
+      <button type="button" class="ch" [class.active]="modeFilter === 'ROOM'" (click)="setModeFilter('ROOM')">
+        Room Sharing ({{ roomCount }})
+      </button>
+      <button type="button" class="ch" [class.active]="modeFilter === 'TRIP'" (click)="setModeFilter('TRIP')">
+        Trip Sharing ({{ tripCount }})
       </button>
     </div>
   </div>
@@ -20,25 +47,47 @@
   <!-- Loading State -->
   <div *ngIf="isLoading" class="loading-state">
     <div class="spinner"></div>
-    <p>Loading groups...</p>
+    <p>Loading sharing workspaces...</p>
   </div>
 
   <!-- Groups Grid -->
   <div *ngIf="!isLoading" class="grid-3">
-    <div *ngFor="let g of groups" class="card card-hover group-card">
+    <div *ngFor="let g of filteredGroups" class="card card-hover group-card" [routerLink]="['/groups', g.id]">
       <div class="card-body">
         <div class="group-header">
-          <div class="group-avatar">
-            <span class="material-symbols-outlined">diversity_3</span>
+          <div class="group-avatar" [class.trip-avatar]="(g.group_type || 'ROOM').toUpperCase() === 'TRIP'">
+            <span class="material-symbols-outlined">{{ getGroupTypeIcon(g) }}</span>
           </div>
           <div class="group-title-wrap">
-            <h3 class="group-name">{{ g.name }}</h3>
-            <span class="badge badge-teal">Code: {{ g.invite_code }}</span>
+            <div class="group-badges-top">
+              <span class="badge" [ngClass]="(g.group_type || 'ROOM').toUpperCase() === 'TRIP' ? 'badge-green' : 'badge-teal'">
+                {{ getGroupTypeLabel(g) }}
+              </span>
+            </div>
+            <h3 class="group-name" [title]="g.name">{{ g.name }}</h3>
           </div>
+          <button
+            *ngIf="isGroupAdmin(g)"
+            class="btn-icon-sm text-danger card-delete-btn"
+            (click)="deleteGroup(g, $event)"
+            title="Dissolve / Delete Group"
+          >
+            <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
+          </button>
         </div>
 
         <p class="group-desc" *ngIf="g.description">{{ g.description }}</p>
-        <p class="group-desc italic" *ngIf="!g.description">No description provided</p>
+        <p class="group-desc italic" *ngIf="!g.description">Shared bills, split breakdown &amp; settlements</p>
+
+        <!-- Passkey Pill -->
+        <div class="passkey-strip" (click)="copyPasskey(g.invite_code, g.id, $event)" title="Click to copy passkey">
+          <span class="passkey-label">PASSKEY:</span>
+          <strong class="passkey-value">{{ g.invite_code }}</strong>
+          <span class="passkey-copy-tag">
+            <span class="material-symbols-outlined font-xs">{{ copiedGroupId === g.id ? 'check' : 'content_copy' }}</span>
+            <span>{{ copiedGroupId === g.id ? 'Copied' : 'Copy' }}</span>
+          </span>
+        </div>
 
         <!-- Member Avatars Preview -->
         <div class="members-preview">
@@ -48,77 +97,136 @@
               class="mini-avatar"
               [title]="m.user.full_name"
             >
-              {{ m.user.full_name[0] }}
+              {{ m.user.full_name[0].toUpperCase() }}
             </div>
             <div *ngIf="g.members.length > 4" class="mini-avatar more-avatar">
               +{{ g.members.length - 4 }}
             </div>
           </div>
-          <span class="member-count">{{ g.members.length }} members</span>
+          <span class="member-count">{{ getTargetSlotLabel(g) }}</span>
         </div>
       </div>
 
       <div class="card-footer group-footer">
         <span class="date-text">Created {{ g.created_at | date:'mediumDate' }}</span>
-        <div class="footer-actions">
-          <button
-            *ngIf="isGroupAdmin(g)"
-            class="btn-icon-sm text-danger"
-            (click)="deleteGroup(g, $event)"
-            title="Delete Group"
-          >
-            <span class="material-symbols-outlined">delete</span>
-          </button>
-          <a [routerLink]="['/groups', g.id]" class="btn btn-sm btn-outline-primary">
-            <span>Open Group</span>
-            <span class="material-symbols-outlined">arrow_forward</span>
-          </a>
-        </div>
+        <a [routerLink]="['/groups', g.id]" (click)="$event.stopPropagation()" class="btn btn-sm btn-outline-primary">
+          <span>Open Workspace</span>
+          <span class="material-symbols-outlined font-sm">arrow_forward</span>
+        </a>
       </div>
     </div>
 
     <!-- Empty State -->
-    <div *ngIf="groups.length === 0" class="card empty-card">
+    <div *ngIf="filteredGroups.length === 0" class="card empty-card">
       <div class="empty-state">
         <div class="empty-state-icon">
           <span class="material-symbols-outlined">groups</span>
         </div>
-        <h3>No groups yet</h3>
-        <p class="text-muted">Create a group for trips, roommates, or shared events, or join with an invite code.</p>
+        <h3>No {{ modeFilter === 'TRIP' ? 'trip' : (modeFilter === 'ROOM' ? 'room' : 'sharing') }} workspaces yet</h3>
+        <p class="text-muted">Create a Room or Trip Sharing workspace to generate a passkey, add bills, and split costs effortlessly.</p>
         <div class="empty-actions">
-          <button class="btn btn-primary" (click)="showCreateModal = true">Create Group</button>
-          <button class="btn btn-outline" (click)="showJoinModal = true">Join with Code</button>
+          <button class="btn btn-primary" (click)="openCreateModal(modeFilter === 'TRIP' ? 'TRIP' : 'ROOM')">
+            Create {{ modeFilter === 'TRIP' ? 'Trip' : 'Room' }} Workspace
+          </button>
+          <button class="btn btn-outline" (click)="openJoinModal(modeFilter === 'TRIP' ? 'TRIP' : 'ROOM')">
+            Join with Passkey
+          </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Create Group Modal -->
+  <!-- Create Sharing Group Modal (Room / Trip + Member Slots) -->
   <div class="modal-backdrop" *ngIf="showCreateModal" (click)="showCreateModal = false">
     <div class="modal-dialog" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>Create New Group</h3>
+        <div>
+          <span class="modal-eyebrow">NEW SHARING WORKSPACE</span>
+          <h3>{{ newGroupType === 'TRIP' ? 'Create New Trip Sharing' : 'Create New Room Sharing' }}</h3>
+        </div>
         <button class="close-btn" (click)="showCreateModal = false">&times;</button>
       </div>
       <div class="modal-body">
         <div class="alert-box alert-error" *ngIf="errorMessage">
+          <span class="material-symbols-outlined font-sm">error</span>
           <span>{{ errorMessage }}</span>
         </div>
+
+        <!-- Mode Selector -->
         <div class="form-group">
-          <label class="form-label">Group Name *</label>
+          <label class="form-label">Sharing Mode *</label>
+          <div class="mode-switch-grid">
+            <button
+              type="button"
+              class="mode-switch-btn"
+              [class.active]="newGroupType === 'ROOM'"
+              (click)="newGroupType = 'ROOM'"
+            >
+              <span class="material-symbols-outlined">home</span>
+              <span>Room Sharing</span>
+            </button>
+            <button
+              type="button"
+              class="mode-switch-btn"
+              [class.active]="newGroupType === 'TRIP'"
+              (click)="newGroupType = 'TRIP'"
+            >
+              <span class="material-symbols-outlined">flight_takeoff</span>
+              <span>Trip Sharing</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">{{ newGroupType === 'TRIP' ? 'Trip Name *' : 'Room / Flat Name *' }}</label>
           <input
             type="text"
             class="form-input"
-            placeholder="e.g. Goa Trip 2025, Apartment 402, Friday Dinners"
+            [placeholder]="newGroupType === 'TRIP' ? 'e.g. Goa Trip 2026, Manali Weekend' : 'e.g. Flat 302, Greenview Residency'"
             [(ngModel)]="newGroupName"
           />
         </div>
+
+        <!-- Member Slots Selector (Matches RupeeRoute) -->
         <div class="form-group">
+          <label class="form-label">Member Slots</label>
+          <div class="slot-pills">
+            <button
+              type="button"
+              *ngFor="let slot of [2, 3, 4, 5, 6]"
+              class="slot-pill-btn"
+              [class.active]="selectedSlotPreset === slot"
+              (click)="selectedSlotPreset = slot"
+            >
+              {{ slot }} Members
+            </button>
+            <button
+              type="button"
+              class="slot-pill-btn"
+              [class.active]="selectedSlotPreset === 'CUSTOM'"
+              (click)="selectedSlotPreset = 'CUSTOM'"
+            >
+              Custom
+            </button>
+          </div>
+          <div class="mt-2" *ngIf="selectedSlotPreset === 'CUSTOM'">
+            <input
+              type="number"
+              class="form-input"
+              min="2"
+              max="50"
+              placeholder="Enter member count (2-50)"
+              [(ngModel)]="customMemberSlots"
+            />
+          </div>
+        </div>
+
+        <div class="form-group mb-0">
           <label class="form-label">Description (Optional)</label>
           <textarea
             class="form-textarea"
-            rows="3"
-            placeholder="What is this group for?"
+            rows="2"
+            placeholder="Notes for your roommates or travel companions..."
             [(ngModel)]="newGroupDesc"
           ></textarea>
         </div>
@@ -126,38 +234,42 @@
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="showCreateModal = false">Cancel</button>
         <button class="btn btn-primary" (click)="createGroup()" [disabled]="isSubmitting || !newGroupName.trim()">
-          {{ isSubmitting ? 'Creating...' : 'Create Group' }}
+          {{ isSubmitting ? 'Creating...' : ('Create ' + (newGroupType === 'TRIP' ? 'Trip' : 'Room') + ' & Generate Passkey →') }}
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Join Group Modal -->
+  <!-- Join Group with Passkey Modal -->
   <div class="modal-backdrop" *ngIf="showJoinModal" (click)="showJoinModal = false">
     <div class="modal-dialog" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>Join Group with Invite Code</h3>
+        <div>
+          <span class="modal-eyebrow">PASSKEY ACCESS</span>
+          <h3>Join {{ joinModeHint === 'TRIP' ? 'Trip' : 'Room' }} Sharing</h3>
+        </div>
         <button class="close-btn" (click)="showJoinModal = false">&times;</button>
       </div>
       <div class="modal-body">
         <div class="alert-box alert-error" *ngIf="errorMessage">
+          <span class="material-symbols-outlined font-sm">error</span>
           <span>{{ errorMessage }}</span>
         </div>
-        <div class="form-group">
-          <label class="form-label">Invite Code</label>
+        <div class="form-group mb-0">
+          <label class="form-label">Passkey / Invite Code *</label>
           <input
             type="text"
-            class="form-input font-bold"
-            placeholder="e.g. GOA2025 or paste code"
+            class="form-input passkey-input font-bold"
+            placeholder="e.g. ROOM-6174 or TRIP-4021"
             [(ngModel)]="inviteCodeToJoin"
           />
-          <span class="stat-subtext mt-1">Ask any member of the group for their 8-character invite code.</span>
+          <span class="stat-subtext mt-2">Ask the group creator for their Passkey to join immediately.</span>
         </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="showJoinModal = false">Cancel</button>
         <button class="btn btn-primary" (click)="joinGroup()" [disabled]="isSubmitting || !inviteCodeToJoin.trim()">
-          {{ isSubmitting ? 'Joining...' : 'Join Group' }}
+          {{ isSubmitting ? 'Joining...' : 'Join Workspace →' }}
         </button>
       </div>
     </div>

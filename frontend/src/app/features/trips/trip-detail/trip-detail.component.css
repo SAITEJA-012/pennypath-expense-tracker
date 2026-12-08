@@ -51,6 +51,13 @@
   margin-top: 4px;
 }
 
+.banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .trip-budget-section {
   padding-top: 16px;
   border-top: 1px solid var(--border-light);

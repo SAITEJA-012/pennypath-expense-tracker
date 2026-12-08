@@ -10,7 +10,7 @@
 
     <div class="modal-body">
       <p class="modal-intro">
-        Simply type your expense in plain English. ExpenseMate will automatically identify the amount, category, merchant, and date!
+        Simply type your expense in plain English. PennyPath will automatically identify the amount, category, merchant, and date!
       </p>
 
       <!-- Sample chips -->
@@ -85,6 +85,33 @@
           <div class="parsed-item" *ngIf="parsedResult.merchant">
             <span class="parsed-label">Merchant</span>
             <span class="parsed-value">{{ parsedResult.merchant }}</span>
+          </div>
+
+          <div class="parsed-item parsed-scope-item">
+            <label class="parsed-label" for="aiScopeLov">Expense Type / Group (LOV)</label>
+            <select
+              id="aiScopeLov"
+              class="form-select parsed-scope-select"
+              [(ngModel)]="selectedScopeValue"
+            >
+              <option value="PERSONAL">Personal (Private Expense)</option>
+              <option *ngFor="let g of groups" [value]="'GROUP:' + g.id">
+                Group: {{ g.name }} ({{ g.members.length }} members)
+              </option>
+            </select>
+            <span class="scope-split-hint" *ngIf="getSelectedGroup() as grp">
+              <span class="material-symbols-outlined">groups</span>
+              <span>
+                Shared in <strong>{{ grp.name }}</strong> &bull; Equal split across {{ grp.members.length }} members
+                <ng-container *ngIf="parsedResult.amount">
+                  (₹{{ (parsedResult.amount / (grp.members.length || 1)) | number:'1.2-2' }} / person)
+                </ng-container>
+              </span>
+            </span>
+            <span class="scope-private-hint" *ngIf="!getSelectedGroup()">
+              <span class="material-symbols-outlined">lock</span>
+              <span>Saved as a private personal expense (excluded from groups)</span>
+            </span>
           </div>
         </div>
       </div>

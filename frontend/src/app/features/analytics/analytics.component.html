@@ -1,81 +1,328 @@
 <div class="page-container">
   <div class="page-header">
     <div>
-      <h1 class="page-title">Reports & Financial Analytics</h1>
-      <p class="page-subtitle">Deep dive into your spending trends, category distributions, and monthly health.</p>
+      <h1 class="page-title">Reports &amp; Financial Analytics</h1>
+      <p class="page-subtitle">Switch between Individual &amp; Group reports and filter by any particular date or period.</p>
     </div>
     <div class="header-actions">
-      <button class="btn btn-outline" (click)="exportCsv()">
+      <button class="btn btn-outline" (click)="exportCsv()" [disabled]="!report || report.transactions.length === 0">
         <span class="material-symbols-outlined">file_download</span>
-        <span>Download Full Report</span>
+        <span>Download CSV Report</span>
       </button>
+    </div>
+  </div>
+
+  <!-- Reports LOV & Date Filter Bar -->
+  <div class="card reports-filter-card mb-6">
+    <div class="reports-filter-grid">
+      <!-- LOV 1: Individual vs Group Report -->
+      <div class="filter-control-group">
+        <label class="filter-label">Report Type (LOV)</label>
+        <select class="form-select" [(ngModel)]="reportScope" (ngModelChange)="onReportScopeChange()">
+          <option value="INDIVIDUAL">Individual Report (Personal + My Splits)</option>
+          <option value="GROUP">Group Report (Shared Workspaces)</option>
+        </select>
+      </div>
+
+      <!-- LOV 2: Select Specific Group (when Group Report selected) -->
+      <div class="filter-control-group" *ngIf="reportScope === 'GROUP'">
+        <label class="filter-label">Select Group (LOV)</label>
+        <select class="form-select" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()">
+          <option [ngValue]="null">All My Groups</option>
+          <option *ngFor="let g of groups" [ngValue]="g.id">
+            {{ g.name }} ({{ (g.group_type || 'ROOM') === 'TRIP' ? 'Trip' : 'Room' }})
+          </option>
+        </select>
+      </div>
+
+      <!-- Particular Date Picker (when Single Date mode is active) -->
+      <div class="filter-control-group" *ngIf="dateFilterMode === 'SINGLE_DATE'">
+        <label class="filter-label">Particular Date</label>
+        <input
+          type="date"
+          class="form-input"
+          [(ngModel)]="particularDate"
+          (ngModelChange)="onParticularDateChange()"
+        />
+      </div>
+
+      <!-- Custom Range Pickers (when Date Range mode is active) -->
+      <div class="filter-control-group" *ngIf="dateFilterMode === 'DATE_RANGE'">
+        <label class="filter-label">From Date</label>
+        <input type="date" class="form-input" [(ngModel)]="startDate" (ngModelChange)="onCustomRangeChange()" />
+      </div>
+      <div class="filter-control-group" *ngIf="dateFilterMode === 'DATE_RANGE'">
+        <label class="filter-label">To Date</label>
+        <input type="date" class="form-input" [(ngModel)]="endDate" (ngModelChange)="onCustomRangeChange()" />
+      </div>
+    </div>
+
+    <!-- Period Preset Chips + Single Date / Custom Range Toggles -->
+    <div class="period-chips-row mt-4">
+      <button type="button" class="ch" [class.active]="dateFilterMode === 'SINGLE_DATE'" (click)="applyPresetRange('SINGLE_DATE')">
+        Particular Date
+      </button>
+      <button type="button" class="ch" [class.active]="dateFilterMode === 'DATE_RANGE'" (click)="applyPresetRange('DATE_RANGE')">
+        Custom Range
+      </button>
+      <button type="button" class="ch" [class.active]="dateFilterMode === '1M'" (click)="applyPresetRange('1M')">1M</button>
+      <button type="button" class="ch" [class.active]="dateFilterMode === '3M'" (click)="applyPresetRange('3M')">3M</button>
+      <button type="button" class="ch" [class.active]="dateFilterMode === '6M'" (click)="applyPresetRange('6M')">6M</button>
+      <button type="button" class="ch" [class.active]="dateFilterMode === '1Y'" (click)="applyPresetRange('1Y')">1Y</button>
+      <button type="button" class="ch" [class.active]="dateFilterMode === 'ALL'" (click)="applyPresetRange('ALL')">All Time</button>
+
+      <span class="active-range-badge" *ngIf="startDate">
+        Showing: {{ startDate === endDate ? startDate : (startDate + ' to ' + endDate) }}
+      </span>
     </div>
   </div>
 
   <div *ngIf="isLoading" class="loading-state">
     <div class="spinner"></div>
-    <p>Loading analytics engine...</p>
+    <p>Generating report...</p>
   </div>
 
-  <div *ngIf="!isLoading && summary">
-    <!-- Visualizations Grid -->
-    <div class="grid-2 mb-6">
-      <div class="card">
-        <div class="card-header">
-          <h3>Category Distribution</h3>
+  <div *ngIf="!isLoading && report">
+    <!-- Summary KPI Cards -->
+    <div class="grid-4 mb-6">
+      <div class="stat-card">
+        <div class="stat-icon bg-blue-light text-blue">
+          <span class="material-symbols-outlined">payments</span>
         </div>
-        <div class="card-body chart-container-lg">
-          <canvas #pieChart></canvas>
+        <div class="stat-info">
+          <span class="stat-label">{{ report.report_scope === 'INDIVIDUAL' ? 'Total Individual Spend' : 'Total Group Spend' }}</span>
+          <span class="stat-value">₹{{ report.total_spend | number:'1.2-2' }}</span>
+          <span class="stat-subtext">{{ report.report_scope === 'INDIVIDUAL' ? 'Personal + Group Splits' : (report.group_name || 'Shared Groups') }}</span>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header">
-          <h3>Monthly Spending Evolution</h3>
+      <div class="stat-card" *ngIf="report.report_scope === 'INDIVIDUAL'">
+        <div class="stat-icon bg-teal-light text-teal">
+          <span class="material-symbols-outlined">person</span>
         </div>
-        <div class="card-body chart-container-lg">
-          <canvas #barChart></canvas>
+        <div class="stat-info">
+          <span class="stat-label">Personal Expenses</span>
+          <span class="stat-value">₹{{ report.personal_spend | number:'1.2-2' }}</span>
+          <span class="stat-subtext">Private entries</span>
+        </div>
+      </div>
+
+      <div class="stat-card" *ngIf="report.report_scope === 'INDIVIDUAL'">
+        <div class="stat-icon bg-green-light text-green">
+          <span class="material-symbols-outlined">groups</span>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">My Group Split Share</span>
+          <span class="stat-value">₹{{ report.shared_split_spend | number:'1.2-2' }}</span>
+          <span class="stat-subtext">Your split from shared bills</span>
+        </div>
+      </div>
+
+      <div class="stat-card" *ngIf="report.report_scope === 'GROUP'">
+        <div class="stat-icon bg-green-light text-green">
+          <span class="material-symbols-outlined">group</span>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Active Members</span>
+          <span class="stat-value">{{ report.member_breakdown.length }}</span>
+          <span class="stat-subtext">{{ report.group_name }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card" *ngIf="report.report_scope === 'GROUP'">
+        <div class="stat-icon bg-teal-light text-teal">
+          <span class="material-symbols-outlined">category</span>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Top Category</span>
+          <span class="stat-value">{{ report.largest_category || 'None' }}</span>
+          <span class="stat-subtext">Highest group category</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon bg-rose-light text-rose">
+          <span class="material-symbols-outlined">receipt_long</span>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Transactions</span>
+          <span class="stat-value">{{ report.transaction_count }}</span>
+          <span class="stat-subtext">{{ report.largest_category ? ('Top: ' + report.largest_category) : 'No expenses in period' }}</span>
         </div>
       </div>
     </div>
 
-    <!-- Category Breakdown Table -->
+    <!-- Visualizations Grid -->
+    <div class="grid-2 mb-6">
+      <div class="card">
+        <div class="card-header flex-between">
+          <h3>Category Distribution</h3>
+          <div class="chart-mode-pills" *ngIf="report.category_breakdown.length > 0">
+            <button
+              type="button"
+              class="mode-pill-btn"
+              [class.active]="pieChartMode === 'amount'"
+              (click)="setPieChartMode('amount')"
+            >
+              ₹ Amount
+            </button>
+            <button
+              type="button"
+              class="mode-pill-btn"
+              [class.active]="pieChartMode === 'count'"
+              (click)="setPieChartMode('count')"
+            >
+              # Count
+            </button>
+          </div>
+        </div>
+        <div class="card-body chart-container-lg">
+          <canvas #pieChart *ngIf="report.category_breakdown.length > 0"></canvas>
+          <div *ngIf="report.category_breakdown.length === 0" class="chart-empty-msg">
+            No expenses found for the selected report &amp; date filter.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Spending Evolution</h3>
+        </div>
+        <div class="card-body chart-container-lg">
+          <canvas #barChart *ngIf="report.trend.length > 0"></canvas>
+          <div *ngIf="report.trend.length === 0" class="chart-empty-msg">
+            No spending timeline for the selected period.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Group Member Breakdown Table (Visible in Group Reports) -->
+    <div class="card mb-6" *ngIf="report.report_scope === 'GROUP' && report.member_breakdown.length > 0">
+      <div class="card-header">
+        <h3>Member Contributions &amp; Fair Share ({{ report.group_name }})</h3>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-container border-0">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th class="text-right">Total Paid</th>
+                <th class="text-right">Fair Share</th>
+                <th class="text-right">Net Balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of report.member_breakdown">
+                <td>
+                  <strong>{{ m.full_name }}</strong>
+                </td>
+                <td class="text-right font-semibold">₹{{ m.total_paid | number:'1.2-2' }}</td>
+                <td class="text-right">₹{{ m.fair_share | number:'1.2-2' }}</td>
+                <td class="text-right font-bold" [ngClass]="m.net_balance > 0.01 ? 'text-green' : (m.net_balance < -0.01 ? 'text-rose' : 'text-muted')">
+                  {{ m.net_balance > 0.01 ? '+₹' + (m.net_balance | number:'1.2-2') : (m.net_balance < -0.01 ? '-₹' + ((-m.net_balance) | number:'1.2-2') : 'Settled') }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Breakdown Details -->
     <div class="card mb-6">
       <div class="card-header">
         <h3>Category Breakdown Details</h3>
       </div>
       <div class="card-body p-0">
-        <table class="custom-table">
-          <thead>
-            <tr>
-              <th>Category</th>
-              <th class="text-right">Total Spent</th>
-              <th class="text-right">Share (%)</th>
-              <th>Distribution</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let c of summary.category_breakdown">
-              <td>
-                <div class="cat-label-wrap">
-                  <span class="cat-dot" [style.backgroundColor]="c.color"></span>
-                  <strong>{{ c.category_name }}</strong>
-                </div>
-              </td>
-              <td class="text-right font-bold">₹{{ c.amount | number:'1.2-2' }}</td>
-              <td class="text-right">{{ c.percentage }}%</td>
-              <td style="width: 250px;">
-                <div class="progress-bar">
-                  <div
-                    class="progress-bar-fill"
-                    [style.width.%]="c.percentage"
-                    [style.backgroundColor]="c.color"
-                  ></div>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-container border-0">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th class="text-center">Txns</th>
+                <th class="text-right">Total Spent</th>
+                <th class="text-right">Share (%)</th>
+                <th>Distribution</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of report.category_breakdown">
+                <td>
+                  <div class="cat-label-wrap">
+                    <span class="cat-dot" [style.backgroundColor]="c.color"></span>
+                    <strong>{{ c.category_name }}</strong>
+                  </div>
+                </td>
+                <td class="text-center font-semibold text-muted">{{ c.count || 1 }}</td>
+                <td class="text-right font-bold">₹{{ c.amount | number:'1.2-2' }}</td>
+                <td class="text-right">{{ c.percentage }}%</td>
+                <td style="width: 240px;">
+                  <div class="progress-bar">
+                    <div
+                      class="progress-bar-fill"
+                      [style.width.%]="c.percentage"
+                      [style.backgroundColor]="c.color"
+                    ></div>
+                  </div>
+                </td>
+              </tr>
+              <tr *ngIf="report.category_breakdown.length === 0">
+                <td colspan="5" class="text-center py-6 text-muted">
+                  No category spending recorded for this selection.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Itemized Report Transactions Table -->
+    <div class="card">
+      <div class="card-header flex-between">
+        <h3>Report Transactions ({{ report.transactions.length }})</h3>
+        <span class="badge badge-teal">Total: ₹{{ report.total_spend | number:'1.2-2' }}</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-container border-0">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Category</th>
+                <th>Scope</th>
+                <th>Paid By</th>
+                <th class="text-right" *ngIf="report.report_scope === 'INDIVIDUAL'">Full Bill</th>
+                <th class="text-right">{{ report.report_scope === 'INDIVIDUAL' ? 'Your Effective Spend' : 'Amount' }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let t of report.transactions">
+                <td class="whitespace-nowrap">{{ t.date | date:'dd MMM yyyy' }}</td>
+                <td><strong>{{ t.title }}</strong></td>
+                <td><span class="badge badge-gray">{{ t.category_name }}</span></td>
+                <td>
+                  <span class="badge" [ngClass]="t.scope === 'Personal' ? 'badge-teal' : 'badge-blue'">
+                    {{ t.group_name ? t.group_name : t.scope }}
+                  </span>
+                </td>
+                <td>{{ t.payer_name }}</td>
+                <td class="text-right text-muted" *ngIf="report.report_scope === 'INDIVIDUAL'">
+                  {{ t.scope === 'Personal' ? '—' : ('₹' + (t.total_bill_amount | number:'1.2-2')) }}
+                </td>
+                <td class="text-right font-bold">₹{{ t.effective_amount | number:'1.2-2' }}</td>
+              </tr>
+              <tr *ngIf="report.transactions.length === 0">
+                <td [attr.colspan]="report.report_scope === 'INDIVIDUAL' ? 7 : 6" class="text-center py-6 text-muted">
+                  No matching expenses for this date or scope.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>

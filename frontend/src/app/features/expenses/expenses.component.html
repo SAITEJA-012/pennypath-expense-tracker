@@ -1,203 +1,826 @@
-<div class="page-container">
-  <!-- Header -->
+<div class="page-container expenses-page">
+  <!-- Top Header with Actions -->
   <div class="page-header">
-    <div>
-      <h1 class="page-title">Expense History</h1>
-      <p class="page-subtitle">Track, filter, and audit all personal and shared transactions.</p>
+    <div class="header-title-block">
+      <div class="title-with-emblem">
+        <div class="header-emblem">
+          <span class="material-symbols-outlined">{{ viewMode === 'calendar' ? 'calendar_month' : (viewMode === 'ledger' ? 'menu_book' : 'receipt_long') }}</span>
+        </div>
+        <div>
+          <h1 class="page-title">My Expenses</h1>
+          <p class="page-subtitle">Interactive calendar, daily cash flow ledger, and complete expense management.</p>
+        </div>
+      </div>
     </div>
+
     <div class="header-actions">
-      <button class="btn btn-outline" (click)="exportCsv()">
-        <span class="material-symbols-outlined">download</span>
-        <span>Export CSV</span>
+      <!-- View Mode Switcher: Calendar | Ledger | Table -->
+      <div class="view-mode-pills">
+        <button
+          type="button"
+          class="mode-pill-btn"
+          [class.active]="viewMode === 'calendar'"
+          (click)="setViewMode('calendar')"
+          title="Monthly Calendar View"
+        >
+          <span class="material-symbols-outlined font-sm">calendar_view_month</span>
+          <span>Calendar</span>
+        </button>
+        <button
+          type="button"
+          class="mode-pill-btn"
+          [class.active]="viewMode === 'ledger'"
+          (click)="setViewMode('ledger')"
+          title="Daily CashBook Ledger"
+        >
+          <span class="material-symbols-outlined font-sm">menu_book</span>
+          <span>Ledger</span>
+        </button>
+        <button
+          type="button"
+          class="mode-pill-btn"
+          [class.active]="viewMode === 'table'"
+          (click)="setViewMode('table')"
+          title="Full Table View"
+        >
+          <span class="material-symbols-outlined font-sm">table_rows</span>
+          <span>Table</span>
+        </button>
+      </div>
+
+      <!-- Export Actions -->
+      <button class="btn btn-outline btn-sm" (click)="printReport()" title="Print / PDF Statement">
+        <span class="material-symbols-outlined font-sm">picture_as_pdf</span>
+        <span>PDF</span>
+      </button>
+
+      <button class="btn btn-outline btn-sm" (click)="viewMode === 'calendar' ? exportExcel() : exportCsv()" title="Export CSV / Excel">
+        <span class="material-symbols-outlined font-sm">download</span>
+        <span>Export</span>
+      </button>
+
+      <!-- Desktop Dual Cash In / Cash Out Action Buttons -->
+      <button type="button" class="btn-cash-in btn-sm" (click)="openQuickAdd('IN')" title="Record Income or Deposit">
+        <span class="material-symbols-outlined font-sm">arrow_downward</span>
+        <span>Cash In</span>
+      </button>
+      <button type="button" class="btn-cash-out btn-sm" (click)="openQuickAdd('OUT')" title="Record Expense or Payment">
+        <span class="material-symbols-outlined font-sm">arrow_upward</span>
+        <span>Cash Out</span>
       </button>
     </div>
   </div>
 
-  <!-- Filter Card -->
-  <div class="card mb-6">
-    <div class="card-body">
-      <!-- Tabs -->
-      <div class="tab-pills mb-4">
-        <button
-          class="tab-btn"
-          [class.active]="filterTab === 'ALL'"
-          (click)="setTab('ALL')"
-        >
-          All Expenses
+  <!-- 1. UNIFIED CALENDAR COMMAND BAR (Active in Calendar View) -->
+  <div class="calendar-unified-toolbar card mb-4" *ngIf="viewMode === 'calendar'">
+    <div class="calendar-toolbar-main">
+      <div class="calendar-month-nav">
+        <button type="button" class="nav-arrow-btn" (click)="prevMonth()" title="Previous Month">
+          <span class="material-symbols-outlined">chevron_left</span>
         </button>
-        <button
-          class="tab-btn"
-          [class.active]="filterTab === 'PERSONAL'"
-          (click)="setTab('PERSONAL')"
-        >
-          Personal Only
+
+        <h2 class="current-month-heading">{{ monthName }}</h2>
+
+        <button type="button" class="nav-arrow-btn" (click)="nextMonth()" title="Next Month">
+          <span class="material-symbols-outlined">chevron_right</span>
         </button>
-        <button
-          class="tab-btn"
-          [class.active]="filterTab === 'SHARED'"
-          (click)="setTab('SHARED')"
-        >
-          Shared Groups & Trips
+
+        <button type="button" class="btn btn-secondary btn-xs today-btn" (click)="goToToday()">
+          Today
         </button>
       </div>
 
-      <!-- Filter Controls Grid -->
-      <div class="filters-grid">
-        <div class="filter-item">
-          <input
-            type="text"
-            class="form-input"
-            placeholder="Search title, merchant..."
-            [(ngModel)]="searchQuery"
-            (keyup.enter)="loadExpenses()"
-          />
+      <!-- Quick Financial Pulse Badges for Current Month -->
+      <div class="calendar-month-pulse">
+        <div class="pulse-chip pulse-in" title="Total Cash In this month">
+          <span class="material-symbols-outlined pulse-icon">arrow_downward</span>
+          <span class="pulse-label">In:</span>
+          <span class="pulse-val">₹{{ totalCashIn | number:'1.2-2' }}</span>
         </div>
+        <div class="pulse-chip pulse-out" title="Total Cash Out this month">
+          <span class="material-symbols-outlined pulse-icon">arrow_upward</span>
+          <span class="pulse-label">Out:</span>
+          <span class="pulse-val">₹{{ totalCashOut | number:'1.2-2' }}</span>
+        </div>
+        <div class="pulse-chip pulse-net" [ngClass]="netBalance >= 0 ? 'net-positive' : 'net-negative'" title="Net Balance this month">
+          <span class="material-symbols-outlined pulse-icon">account_balance_wallet</span>
+          <span class="pulse-label">Net:</span>
+          <span class="pulse-val">{{ netBalance >= 0 ? '+' : '' }}₹{{ netBalance | number:'1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
 
-        <div class="filter-item">
-          <select class="form-select" [(ngModel)]="selectedCategory" (change)="loadExpenses()">
-            <option [ngValue]="null">All Categories</option>
-            <option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</option>
-          </select>
-        </div>
+    <!-- Integrated Filters & Search in Calendar View -->
+    <div class="calendar-toolbar-filters">
+      <div class="scope-tabs">
+        <button
+          type="button"
+          class="scope-btn"
+          [class.active]="filterTab === 'ALL'"
+          (click)="setTab('ALL')"
+        >
+          All
+        </button>
+        <button
+          type="button"
+          class="scope-btn"
+          [class.active]="filterTab === 'PERSONAL'"
+          (click)="setTab('PERSONAL')"
+        >
+          Personal
+        </button>
+        <button
+          type="button"
+          class="scope-btn"
+          [class.active]="filterTab === 'SHARED'"
+          (click)="setTab('SHARED')"
+        >
+          Shared
+        </button>
+      </div>
 
-        <div class="filter-item">
-          <input
-            type="date"
-            class="form-input"
-            [(ngModel)]="startDate"
-            (change)="loadExpenses()"
-            placeholder="From Date"
-          />
-        </div>
+      <div class="filter-dropdown-wrap">
+        <select class="form-select form-select-sm" [(ngModel)]="selectedCategory" (change)="loadData()">
+          <option [ngValue]="null">All Categories</option>
+          <option *ngFor="let cat of categories" [ngValue]="cat.id">{{ cat.name }}</option>
+        </select>
+      </div>
 
-        <div class="filter-item">
-          <input
-            type="date"
-            class="form-input"
-            [(ngModel)]="endDate"
-            (change)="loadExpenses()"
-            placeholder="To Date"
-          />
-        </div>
-
-        <div class="filter-item flex-btn">
-          <button class="btn btn-secondary btn-sm" (click)="searchQuery=''; selectedCategory=null; startDate=''; endDate=''; loadExpenses()">
-            Reset
-          </button>
-          <button class="btn btn-primary btn-sm" (click)="loadExpenses()">
-            Apply
-          </button>
-        </div>
+      <div class="search-input-wrap">
+        <span class="material-symbols-outlined search-icon">search</span>
+        <input
+          type="text"
+          class="form-input form-input-sm search-field"
+          placeholder="Filter by title, merchant..."
+          [(ngModel)]="searchQuery"
+          (input)="loadData()"
+        />
+        <button *ngIf="searchQuery" class="clear-search-btn" (click)="searchQuery = ''; loadData()">
+          <span class="material-symbols-outlined font-sm">close</span>
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Summary Banner -->
-  <div class="summary-bar mb-4">
-    <span>Showing <strong>{{ expenses.length }}</strong> transactions</span>
-    <span class="sum-text">Total: <strong>₹{{ getTotalAmount() | number:'1.2-2' }}</strong></span>
-  </div>
+  <!-- 2. UNIFIED LEDGER & TABLE COMMAND BAR (Active in Ledger & Table Views) -->
+  <div class="calendar-unified-toolbar card mb-4" *ngIf="viewMode !== 'calendar'">
+    <div class="calendar-toolbar-main">
+      <!-- Period Selector matching Reference Images -->
+      <div class="period-picker-container">
+        <!-- Dropdown Trigger Box -->
+        <div class="period-trigger-group">
+          <div
+            class="period-dropdown-btn"
+            [class.active]="showPeriodDropdown || periodPreset !== 'SELECT_DATE'"
+            (click)="togglePeriodDropdown($event)"
+            title="Select Date"
+          >
+            <span class="period-btn-label">{{ activePresetLabel }}</span>
+            <button
+              *ngIf="periodPreset !== 'SELECT_DATE'"
+              type="button"
+              class="period-clear-btn"
+              (click)="clearPeriodFilter($event)"
+              title="Reset"
+            >
+              <span class="material-symbols-outlined">close</span>
+            </button>
+            <span class="material-symbols-outlined period-arrow">
+              {{ showPeriodDropdown ? 'keyboard_arrow_up' : 'keyboard_arrow_down' }}
+            </span>
+          </div>
 
-  <!-- Transactions Table -->
-  <div class="card">
-    <div class="card-body p-0">
-      <div *ngIf="isLoading" class="loading-state">
-        <div class="spinner"></div>
-        <p>Loading expenses...</p>
+          <!-- Presets Dropdown Menu (LOV) -->
+          <div class="period-menu" *ngIf="showPeriodDropdown">
+            <button
+              type="button"
+              class="period-menu-item"
+              [class.selected]="periodPreset === 'LAST_7'"
+              (click)="selectPreset('LAST_7', $event)"
+            >
+              Last 7 Days
+            </button>
+            <button
+              type="button"
+              class="period-menu-item"
+              [class.selected]="periodPreset === 'LAST_30'"
+              (click)="selectPreset('LAST_30', $event)"
+            >
+              Last 30 Days
+            </button>
+            <button
+              type="button"
+              class="period-menu-item"
+              [class.selected]="periodPreset === 'LAST_6_MONTHS'"
+              (click)="selectPreset('LAST_6_MONTHS', $event)"
+            >
+              Last 6 Months
+            </button>
+            <button
+              type="button"
+              class="period-menu-item"
+              [class.selected]="periodPreset === 'LAST_1_YEAR'"
+              (click)="selectPreset('LAST_1_YEAR', $event)"
+            >
+              Last 1 Year
+            </button>
+            <button
+              type="button"
+              class="period-menu-item custom-dates-item"
+              [class.selected]="periodPreset === 'CUSTOM'"
+              (click)="selectPreset('CUSTOM', $event)"
+            >
+              Custom Dates
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Date Range Side Box (ONLY visible when 'Custom Dates' is selected) -->
+        <div class="custom-date-box-wrap" *ngIf="periodPreset === 'CUSTOM'">
+          <div
+            class="custom-date-input-field"
+            (click)="toggleCustomDatePicker($event)"
+            [class.has-error]="!customDateInputText"
+            title="Click to open interactive date range picker"
+          >
+            <div class="custom-date-prompt" *ngIf="!customDateInputText">
+              <span class="material-symbols-outlined text-danger date-prompt-icon">calendar_month</span>
+              <span class="text-danger text-xs font-semibold">Please select dates</span>
+            </div>
+            <div class="custom-date-display" *ngIf="customDateInputText">
+              <span class="material-symbols-outlined date-icon">calendar_month</span>
+              <span class="date-text font-mono font-semibold">{{ customDateInputText }}</span>
+            </div>
+          </div>
+
+          <!-- Interactive Date Range Calendar Popup -->
+          <div class="custom-datepicker-popup" *ngIf="showCustomDatePicker">
+            <div class="picker-header">
+              <button type="button" class="picker-nav-btn" (click)="prevPickerMonth($event)" title="Previous month">
+                <span class="material-symbols-outlined">chevron_left</span>
+              </button>
+              <div class="picker-month-heading">
+                <span class="picker-month-name">{{ pickerMonthName }}</span>
+                <span class="picker-year-name">{{ pickerYear }}</span>
+              </div>
+              <button type="button" class="picker-nav-btn" (click)="nextPickerMonth($event)" title="Next month">
+                <span class="material-symbols-outlined">chevron_right</span>
+              </button>
+            </div>
+
+            <!-- Weekday headers (Su Mo Tu We Th Fr Sa) -->
+            <div class="picker-weekdays">
+              <span *ngFor="let day of pickerWeekdays">{{ day }}</span>
+            </div>
+
+            <!-- Days matrix (35/42 cells) -->
+            <div class="picker-grid">
+              <div
+                *ngFor="let cell of pickerDays"
+                class="picker-cell"
+                [class.other-month]="!cell.isCurrentMonth"
+                [class.today]="cell.isToday"
+                [class.selected]="cell.isSelected"
+                [class.in-range]="cell.inRange"
+                (click)="selectPickerDate(cell, $event)"
+              >
+                <span class="cell-num">{{ cell.dayNumber }}</span>
+              </div>
+            </div>
+
+            <!-- Footer quick helpers -->
+            <div class="picker-footer">
+              <button type="button" class="picker-footer-btn" (click)="setTodayRange($event)">Today</button>
+              <button type="button" class="picker-footer-btn apply-btn" (click)="applyCustomDates($event)">Apply</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Go >> Action Button (Always visible on Ledger & Table views) -->
+        <button type="button" class="btn-go" (click)="onGoClick($event)" title="Apply Filter">
+          <span class="material-symbols-outlined font-sm">bar_chart</span>
+          <span>Go &gt;&gt;</span>
+        </button>
       </div>
 
-      <div *ngIf="!isLoading" class="table-container border-0">
-        <table class="custom-table">
+      <!-- Quick Financial Pulse Badges -->
+      <div class="calendar-month-pulse">
+        <div class="pulse-chip pulse-in" title="Total Cash In for selected period">
+          <span class="material-symbols-outlined pulse-icon">arrow_downward</span>
+          <span class="pulse-label">In:</span>
+          <span class="pulse-val">₹{{ totalCashIn | number:'1.2-2' }}</span>
+        </div>
+        <div class="pulse-chip pulse-out" title="Total Cash Out for selected period">
+          <span class="material-symbols-outlined pulse-icon">arrow_upward</span>
+          <span class="pulse-label">Out:</span>
+          <span class="pulse-val">₹{{ totalCashOut | number:'1.2-2' }}</span>
+        </div>
+        <div class="pulse-chip pulse-net" [ngClass]="netBalance >= 0 ? 'net-positive' : 'net-negative'" title="Net Balance for selected period">
+          <span class="material-symbols-outlined pulse-icon">account_balance_wallet</span>
+          <span class="pulse-label">Net:</span>
+          <span class="pulse-val">{{ netBalance >= 0 ? '+' : '' }}₹{{ netBalance | number:'1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Integrated Filters & Search in Ledger & Table View -->
+    <div class="calendar-toolbar-filters">
+      <div class="scope-tabs">
+        <button
+          type="button"
+          class="scope-btn"
+          [class.active]="filterTab === 'ALL'"
+          (click)="setTab('ALL')"
+        >
+          All
+        </button>
+        <button
+          type="button"
+          class="scope-btn"
+          [class.active]="filterTab === 'PERSONAL'"
+          (click)="setTab('PERSONAL')"
+        >
+          Personal
+        </button>
+        <button
+          type="button"
+          class="scope-btn"
+          [class.active]="filterTab === 'SHARED'"
+          (click)="setTab('SHARED')"
+        >
+          Shared
+        </button>
+      </div>
+
+      <div class="filter-dropdown-wrap">
+        <select class="form-select form-select-sm" [(ngModel)]="selectedCategory" (change)="loadData()">
+          <option [ngValue]="null">All Categories</option>
+          <option *ngFor="let cat of categories" [ngValue]="cat.id">{{ cat.name }}</option>
+        </select>
+      </div>
+
+      <div class="search-input-wrap">
+        <span class="material-symbols-outlined search-icon">search</span>
+        <input
+          type="text"
+          class="form-input form-input-sm search-field"
+          placeholder="Filter by title, merchant..."
+          [(ngModel)]="searchQuery"
+          (input)="loadData()"
+        />
+        <button *ngIf="searchQuery" class="clear-search-btn" (click)="searchQuery = ''; loadData()">
+          <span class="material-symbols-outlined font-sm">close</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOADING STATE -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading transactions and calendar...</p>
+  </div>
+
+  <!-- 5. MAIN CONTENT MODES (When Loaded) -->
+  <div *ngIf="!isLoading">
+
+    <!-- ============================================== -->
+    <!-- MODE 1: INTERACTIVE MONTHLY CALENDAR GRID     -->
+    <!-- ============================================== -->
+    <div *ngIf="viewMode === 'calendar'" class="calendar-layout-grid">
+      <!-- Left Column: The 7-Day Monthly Grid -->
+      <div class="card calendar-matrix-card">
+        <!-- Weekday Headers -->
+        <div class="calendar-weekdays-row">
+          <div class="weekday-header" *ngFor="let dayName of weekdays">
+            {{ dayName }}
+          </div>
+        </div>
+
+        <!-- 35 or 42 Cell Calendar Matrix -->
+        <div class="calendar-days-grid">
+          <div
+            *ngFor="let day of calendarDays"
+            class="calendar-day-cell"
+            [class.other-month]="!day.isCurrentMonth"
+            [class.today]="day.isToday"
+            [class.selected]="day.isSelected"
+            [class.has-activity]="day.cashIn > 0 || day.cashOut > 0"
+            (click)="selectDay(day)"
+          >
+            <div class="day-cell-top">
+              <span class="day-badge" [class.today-badge]="day.isToday">{{ day.dayNumber }}</span>
+              <span class="activity-indicator" *ngIf="(day.cashIn > 0 || day.cashOut > 0) && !day.isToday"></span>
+            </div>
+
+            <div class="day-cell-flows" *ngIf="day.isCurrentMonth && (day.cashIn > 0 || day.cashOut > 0)">
+              <!-- Cash In (Green pill) -->
+              <div class="flow-pill flow-in" *ngIf="day.cashIn > 0" title="Cash In: ₹{{ day.cashIn | number:'1.0-0' }}">
+                <span class="flow-sign">+</span>
+                <span class="flow-amt">₹{{ day.cashIn | number:'1.0-0' }}</span>
+              </div>
+
+              <!-- Cash Out (Red pill) -->
+              <div class="flow-pill flow-out" *ngIf="day.cashOut > 0" title="Cash Out: ₹{{ day.cashOut | number:'1.0-0' }}">
+                <span class="flow-sign">-</span>
+                <span class="flow-amt">₹{{ day.cashOut | number:'1.0-0' }}</span>
+              </div>
+            </div>
+
+            <!-- Transaction Count Dots on Mobile -->
+            <div class="mobile-dots" *ngIf="day.transactions.length > 0">
+              <span class="dot in-dot" *ngIf="day.cashIn > 0"></span>
+              <span class="dot out-dot" *ngIf="day.cashOut > 0"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Minimalist Day Details & Drill-down Card -->
+      <div class="card day-details-card" *ngIf="selectedDayData">
+        <div class="card-header day-details-header">
+          <div class="day-header-meta">
+            <h3 class="day-clean-title">{{ selectedDayData.date | date:'EEE, d MMM y' }}</h3>
+            <span class="day-count-chip">{{ selectedDayData.transactions.length }} {{ selectedDayData.transactions.length === 1 ? 'entry' : 'entries' }}</span>
+          </div>
+
+          <div class="day-header-actions">
+            <button
+              type="button"
+              class="btn-minimal-add in"
+              (click)="openQuickAdd('IN', selectedDayData.dateString)"
+              title="Add Cash In for this date"
+            >
+              <span class="material-symbols-outlined font-sm">add</span>
+              <span>In</span>
+            </button>
+            <button
+              type="button"
+              class="btn-minimal-add out"
+              (click)="openQuickAdd('OUT', selectedDayData.dateString)"
+              title="Add Cash Out for this date"
+            >
+              <span class="material-symbols-outlined font-sm">add</span>
+              <span>Out</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card-body p-0">
+          <!-- Minimal Inline Summary Strip -->
+          <div class="day-minimal-strip">
+            <div class="strip-pill in">
+              <span class="strip-label">In</span>
+              <span class="strip-val">+₹{{ selectedDayData.cashIn | number:'1.0-2' }}</span>
+            </div>
+            <div class="strip-pill out">
+              <span class="strip-label">Out</span>
+              <span class="strip-val">₹{{ selectedDayData.cashOut | number:'1.0-2' }}</span>
+            </div>
+            <div class="strip-pill net" [ngClass]="(selectedDayData.cashIn - selectedDayData.cashOut) >= 0 ? 'net-pos' : 'net-neg'">
+              <span class="strip-label">Net</span>
+              <span class="strip-val">{{ (selectedDayData.cashIn - selectedDayData.cashOut) >= 0 ? '+' : '' }}₹{{ (selectedDayData.cashIn - selectedDayData.cashOut) | number:'1.0-2' }}</span>
+            </div>
+          </div>
+
+          <!-- Seamless Transaction List for Selected Day -->
+          <div class="day-tx-seamless-list" *ngIf="selectedDayData.transactions.length > 0">
+            <div
+              *ngFor="let tx of selectedDayData.transactions"
+              class="day-tx-row"
+              [class.tx-in]="tx.type === 'IN'"
+              [class.tx-out]="tx.type === 'OUT'"
+            >
+              <!-- Small direction bullet -->
+              <div class="day-tx-bullet" [ngClass]="tx.type === 'IN' ? 'bullet-in' : 'bullet-out'">
+                <span class="material-symbols-outlined">{{ tx.type === 'IN' ? 'south_west' : 'north_east' }}</span>
+              </div>
+
+              <!-- Main details -->
+              <div class="day-tx-info">
+                <div class="day-tx-line1">
+                  <span class="day-tx-name" [title]="tx.title">{{ tx.title }}</span>
+                  <span class="day-tx-val" [ngClass]="tx.type === 'IN' ? 'text-green' : 'text-rose'">
+                    {{ tx.type === 'IN' ? '+' : '-' }}₹{{ tx.amount | number:'1.2-2' }}
+                  </span>
+                </div>
+
+                <div class="day-tx-line2">
+                  <span class="tx-sub-item font-semibold">{{ tx.categoryName || 'General' }}</span>
+                  <span class="tx-dot">·</span>
+                  <span class="tx-sub-item">{{ tx.scope }}</span>
+                  <span class="tx-dot" *ngIf="tx.timeString">·</span>
+                  <span class="tx-sub-item" *ngIf="tx.timeString">{{ tx.timeString }}</span>
+                  <span class="tx-dot" *ngIf="tx.merchant">·</span>
+                  <span class="tx-sub-item text-secondary" *ngIf="tx.merchant">{{ tx.merchant }}</span>
+                </div>
+
+                <div class="day-tx-line3 text-muted text-xs italic" *ngIf="tx.notes">
+                  "{{ tx.notes }}"
+                </div>
+              </div>
+
+              <!-- Action buttons: Receipt View & Delete -->
+              <div class="day-tx-actions">
+                <button
+                  *ngIf="tx.receiptUrl"
+                  type="button"
+                  class="btn-icon-mini"
+                  title="View Receipt"
+                  (click)="viewReceipt(tx.receiptUrl)"
+                >
+                  <span class="material-symbols-outlined font-sm">receipt</span>
+                </button>
+                <button
+                  *ngIf="!tx.isSettlement && tx.canDelete"
+                  type="button"
+                  class="btn-delete-row"
+                  title="Delete this transaction"
+                  (click)="deleteExpense(tx.id)"
+                >
+                  <span class="material-symbols-outlined font-sm">delete_outline</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Empty State for Selected Day -->
+          <div class="day-tx-empty" *ngIf="selectedDayData.transactions.length === 0">
+            <div class="empty-icon-wrap">
+              <span class="material-symbols-outlined empty-icon">event_available</span>
+            </div>
+            <h4 class="empty-title">No transactions on this date</h4>
+            <p class="empty-desc">No entries recorded for {{ selectedDayData.date | date:'mediumDate' }}.</p>
+            <div class="empty-action-btns">
+              <button type="button" class="btn btn-outline-success btn-xs" (click)="openQuickAdd('IN', selectedDayData.dateString)">
+                <span class="material-symbols-outlined font-sm">add</span>
+                <span>Cash In</span>
+              </button>
+              <button type="button" class="btn btn-outline-danger btn-xs" (click)="openQuickAdd('OUT', selectedDayData.dateString)">
+                <span class="material-symbols-outlined font-sm">add</span>
+                <span>Cash Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODE 2: DAILY CASHBOOK LEDGER VIEW             -->
+    <!-- ============================================== -->
+    <div *ngIf="viewMode === 'ledger'" class="card daily-ledger-card">
+      <div class="card-header ledger-header">
+        <div class="ledger-header-left">
+          <h3>Daily CashBook Ledger</h3>
+          <p class="text-sm text-muted">Chronological cash in &amp; cash out grouped date-by-date</p>
+        </div>
+        <div class="ledger-header-stats">
+          <span class="text-sm">Total In: <strong class="text-green">₹{{ totalCashIn | number:'1.2-2' }}</strong></span>
+          <span class="text-sm">Total Out: <strong class="text-rose">₹{{ totalCashOut | number:'1.2-2' }}</strong></span>
+        </div>
+      </div>
+
+      <div class="card-body p-0">
+        <div class="ledger-table-container">
+          <!-- Iterate over date groups -->
+          <div class="ledger-date-group" *ngFor="let group of groupedExpenses">
+            <!-- Date Header Row -->
+            <div class="ledger-date-header">
+              <div class="date-header-left">
+                <span class="material-symbols-outlined date-icon">calendar_today</span>
+                <span class="date-header-title">{{ group.formattedDate }}</span>
+              </div>
+              <div class="date-header-subtotals">
+                <span class="badge-mini text-green" *ngIf="group.totalIn > 0">In: ₹{{ group.totalIn | number:'1.0-0' }}</span>
+                <span class="badge-mini text-rose" *ngIf="group.totalOut > 0">Out: ₹{{ group.totalOut | number:'1.0-0' }}</span>
+              </div>
+            </div>
+
+            <!-- Transactions under this date -->
+            <div class="ledger-entry-row" *ngFor="let item of group.items">
+              <div class="ledger-flow-icon" [ngClass]="item.flowType === 'IN' ? 'flow-icon-in' : 'flow-icon-out'">
+                <span class="material-symbols-outlined">{{ item.flowType === 'IN' ? 'south_west' : 'north_east' }}</span>
+              </div>
+              <div class="entry-left">
+                <div class="entry-title-row">
+                  <span class="entry-title">{{ item.title }}</span>
+                  <span class="badge badge-sm badge-teal ml-2" *ngIf="item.group_id">Group</span>
+                  <span class="badge badge-sm badge-blue ml-2" *ngIf="item.trip_id">Trip</span>
+                </div>
+                <div class="entry-meta">
+                  <span class="entry-time">{{ item.timeString || '12:00 PM' }}</span>
+                  <span class="entry-dot">•</span>
+                  <span class="entry-cat">{{ item.category?.name || 'General' }}</span>
+                  <span class="entry-dot" *ngIf="item.merchant">•</span>
+                  <span class="entry-merchant" *ngIf="item.merchant">{{ item.merchant }}</span>
+                  <span class="entry-dot" *ngIf="item.notes">•</span>
+                  <span class="entry-notes italic text-xs text-muted" *ngIf="item.notes">"{{ item.notes }}"</span>
+                </div>
+              </div>
+
+              <div class="entry-amounts">
+                <!-- Cash In Column -->
+                <div class="amount-col in-col">
+                  <span *ngIf="item.flowType === 'IN'" class="amt-val text-green font-bold">
+                    +₹{{ item.effectiveAmount | number:'1.2-2' }}
+                  </span>
+                  <span *ngIf="item.flowType !== 'IN'" class="amt-dash">-</span>
+                </div>
+
+                <!-- Cash Out Column -->
+                <div class="amount-col out-col">
+                  <span *ngIf="item.flowType === 'OUT'" class="amt-val text-rose font-bold">
+                    -₹{{ item.effectiveAmount | number:'1.2-2' }}
+                  </span>
+                  <span *ngIf="item.flowType !== 'OUT'" class="amt-dash">-</span>
+                  <span
+                    *ngIf="(item.group_id || item.trip_id) && item.effectiveAmount !== +item.amount"
+                    class="text-xs text-muted d-block"
+                    title="Your individual split share out of total group bill"
+                  >
+                    of ₹{{ item.amount | number:'1.2-2' }}
+                  </span>
+                </div>
+
+                <!-- Row Actions -->
+                <div class="entry-action-tools">
+                  <button
+                    *ngIf="item.receipt_url"
+                    class="btn-icon-mini"
+                    title="View Receipt"
+                    (click)="viewReceipt(item.receipt_url)"
+                  >
+                    <span class="material-symbols-outlined font-sm">receipt</span>
+                  </button>
+                  <button
+                    *ngIf="canManageExpense(item)"
+                    class="btn-delete-row"
+                    title="Delete Entry"
+                    (click)="deleteExpense(item.id)"
+                  >
+                    <span class="material-symbols-outlined font-sm">delete_outline</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div class="ledger-empty" *ngIf="groupedExpenses.length === 0">
+            <span class="material-symbols-outlined">receipt_long</span>
+            <h4>No expenses found</h4>
+            <p class="text-sm text-muted">Try adjusting your period, category, or search filters, or add a new transaction.</p>
+            <div class="empty-action-btns mt-3">
+              <button class="btn btn-primary btn-sm" (click)="openQuickAdd('OUT')">
+                <span class="material-symbols-outlined font-sm">add</span>
+                <span>Add Expense</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODE 3: FULL DATA TABLE VIEW                  -->
+    <!-- ============================================== -->
+    <div *ngIf="viewMode === 'table'" class="card p-0 table-card">
+      <div class="card-header table-card-header">
+        <div>
+          <h3>All Transactions</h3>
+          <p class="text-sm text-muted">Complete breakdown of all financial ledger items</p>
+        </div>
+        <div class="table-header-meta">
+          <span class="badge badge-gray font-semibold">{{ expenses.length }} {{ expenses.length === 1 ? 'transaction' : 'transactions' }}</span>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="expenses-table">
           <thead>
             <tr>
-              <th>Title / Description</th>
-              <th>Category</th>
-              <th>Date</th>
-              <th>Paid By</th>
-              <th>Group / Scope</th>
-              <th>Splits</th>
-              <th class="text-right">Amount</th>
-              <th class="text-center">Actions</th>
+              <th class="th-date">Date</th>
+              <th class="th-title">Title / Merchant</th>
+              <th class="th-cat">Category</th>
+              <th class="th-scope">Scope</th>
+              <th class="th-flow">Flow</th>
+              <th class="th-amt">Amount</th>
+              <th class="th-receipt">Receipt</th>
+              <th class="th-act">Action</th>
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let exp of expenses">
-              <td>
-                <div class="expense-meta">
-                  <span class="font-bold text-main">{{ exp.title }}</span>
-                  <span class="text-muted font-sm" *ngIf="exp.merchant">at {{ exp.merchant }}</span>
-                  <span class="text-muted font-sm italic" *ngIf="exp.notes">{{ exp.notes }}</span>
-                </div>
+            <tr *ngFor="let exp of expenses" class="table-row">
+              <td class="td-date">
+                <span class="table-date-badge">{{ exp.date | date:'mediumDate' }}</span>
               </td>
-              <td>
-                <span class="badge badge-teal">{{ exp.category?.name || 'General' }}</span>
+              <td class="td-title">
+                <div class="tx-title-bold">{{ exp.title }}</div>
+                <div class="tx-merchant-sub" *ngIf="exp.merchant">{{ exp.merchant }}</div>
               </td>
-              <td>{{ exp.date | date:'mediumDate' }}</td>
-              <td>
-                <span [class.font-bold]="exp.payer_id === authService.currentUser()?.id">
-                  {{ exp.payer?.full_name || 'You' }}
+              <td class="td-cat">
+                <span class="cat-pill">{{ exp.category?.name || 'General' }}</span>
+              </td>
+              <td class="td-scope">
+                <span class="scope-pill" [ngClass]="exp.group_id ? 'scope-teal' : (exp.trip_id ? 'scope-blue' : 'scope-gray')">
+                  {{ exp.group_id ? 'Group' : (exp.trip_id ? 'Trip' : 'Personal') }}
                 </span>
               </td>
-              <td>
-                <span class="badge" [ngClass]="exp.group_id ? 'badge-blue' : (exp.trip_id ? 'badge-teal' : 'badge-gray')">
-                  {{ exp.group_id ? 'Group Split' : (exp.trip_id ? 'Trip Split' : 'Personal') }}
+              <td class="td-flow">
+                <span class="flow-pill-badge" [ngClass]="exp.category?.name?.toLowerCase()?.includes('income') ? 'flow-in' : 'flow-out'">
+                  {{ exp.category?.name?.toLowerCase()?.includes('income') ? 'IN' : 'OUT' }}
                 </span>
               </td>
-              <td>
-                <div class="splits-preview">
-                  <span class="badge badge-lavender">
-                    {{ exp.split_method }} ({{ exp.splits.length }} people)
-                  </span>
-                </div>
+              <td class="td-amt" [ngClass]="exp.category?.name?.toLowerCase()?.includes('income') ? 'text-green' : 'text-rose'">
+                <span>
+                  {{ exp.category?.name?.toLowerCase()?.includes('income') ? '+' : '-' }}₹{{ getEffectiveUserAmount(exp) | number:'1.2-2' }}
+                </span>
+                <span
+                  *ngIf="(exp.group_id || exp.trip_id) && getEffectiveUserAmount(exp) !== +exp.amount"
+                  class="text-xs text-muted d-block"
+                  title="Your individual split share out of total group bill"
+                >
+                  Split of ₹{{ exp.amount | number:'1.2-2' }}
+                </span>
               </td>
-              <td class="text-right font-bold text-lg">
-                ₹{{ exp.amount | number:'1.2-2' }}
+              <td class="td-receipt">
+                <button
+                  *ngIf="exp.receipt_url"
+                  class="table-action-btn receipt-btn"
+                  title="View Receipt"
+                  (click)="viewReceipt(exp.receipt_url)"
+                >
+                  <span class="material-symbols-outlined">receipt_long</span>
+                </button>
+                <span *ngIf="!exp.receipt_url" class="empty-dash">-</span>
               </td>
-              <td class="text-center">
-                <div class="action-buttons">
-                  <button
-                    *ngIf="exp.receipt_url"
-                    class="btn-icon-sm"
-                    title="View Receipt"
-                    (click)="viewReceipt(exp.receipt_url)"
-                  >
-                    <span class="material-symbols-outlined">receipt</span>
-                  </button>
-                  <button
-                    class="btn-icon-sm text-danger"
-                    title="Delete Expense"
-                    (click)="deleteExpense(exp.id)"
-                  >
-                    <span class="material-symbols-outlined">delete</span>
-                  </button>
-                </div>
+              <td class="td-act">
+                <button
+                  *ngIf="canManageExpense(exp)"
+                  class="table-action-btn delete-btn"
+                  title="Delete Entry"
+                  (click)="deleteExpense(exp.id)"
+                >
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+                <span *ngIf="!canManageExpense(exp)" class="empty-dash" title="Only the member who entered this bill can delete it">-</span>
               </td>
             </tr>
-
             <tr *ngIf="expenses.length === 0">
-              <td colspan="8" class="text-center py-6 text-muted">
-                No expenses found matching the selected filters.
+              <td colspan="8" class="text-center py-12 text-muted">
+                <div class="table-empty-wrap">
+                  <span class="material-symbols-outlined empty-icon-lg">receipt_long</span>
+                  <h4 class="mt-2 font-semibold">No transactions found</h4>
+                  <p class="text-xs text-muted">Try adjusting your date range or search query.</p>
+                </div>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
+
   </div>
 
-  <!-- Receipt Viewer Modal -->
+  <!-- 6. MOBILE STICKY CASHBOOK ACTION BAR -->
+  <div class="mobile-cashbook-sticky-bar">
+    <div class="sticky-balance-strip">
+      <span>In: <strong class="text-green">₹{{ totalCashIn | number:'1.0-0' }}</strong></span>
+      <span>Out: <strong class="text-rose">₹{{ totalCashOut | number:'1.0-0' }}</strong></span>
+      <span>Bal: <strong [ngClass]="netBalance >= 0 ? 'text-teal' : 'text-rose'">₹{{ netBalance | number:'1.0-0' }}</strong></span>
+    </div>
+    <div class="sticky-dual-buttons">
+      <button type="button" class="btn-cash-in mobile-btn" (click)="openQuickAdd('IN')">
+        <span class="material-symbols-outlined">arrow_downward</span>
+        <span>Cash In</span>
+      </button>
+      <button type="button" class="btn-cash-out mobile-btn" (click)="openQuickAdd('OUT')">
+        <span class="material-symbols-outlined">arrow_upward</span>
+        <span>Cash Out</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 7. QUICK ADD TRANSACTION MODAL -->
+  <app-quick-add-modal
+    *ngIf="showQuickAddModal"
+    [initialType]="quickAddType"
+    [initialDate]="quickAddDate"
+    (close)="showQuickAddModal = false"
+    (expenseCreated)="onExpenseCreated()"
+  ></app-quick-add-modal>
+
+  <!-- 8. RECEIPT VIEWER MODAL -->
   <div class="modal-backdrop" *ngIf="showReceiptModal" (click)="showReceiptModal = false">
-    <div class="modal-dialog" (click)="$event.stopPropagation()">
+    <div class="modal-dialog receipt-view-dialog" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>Receipt Attachment</h3>
-        <button class="close-btn" (click)="showReceiptModal = false">&times;</button>
+        <h3 class="font-bold">Attached Receipt</h3>
+        <button class="btn-icon" (click)="showReceiptModal = false">
+          <span class="material-symbols-outlined">close</span>
+        </button>
       </div>
-      <div class="modal-body text-center">
-        <img [src]="'http://localhost:8000' + receiptModalUrl" alt="Receipt Preview" class="receipt-preview-img" />
-      </div>
-      <div class="modal-footer">
-        <a [href]="'http://localhost:8000' + receiptModalUrl" target="_blank" class="btn btn-primary">Open in new tab</a>
-        <button class="btn btn-secondary" (click)="showReceiptModal = false">Close</button>
+      <div class="modal-body text-center p-4">
+        <img [src]="receiptModalUrl" alt="Receipt" class="receipt-full-preview" />
       </div>
     </div>
   </div>

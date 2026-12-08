@@ -9,8 +9,8 @@ import { User, AuthResponse, UserUpdatePayload } from '../models/user.model';
 })
 export class AuthService {
   private readonly apiUrl = 'http://localhost:8000/api';
-  private readonly TOKEN_KEY = 'expensemate_token';
-  private readonly USER_KEY = 'expensemate_user';
+  private readonly TOKEN_KEY = 'pennypath_token';
+  private readonly USER_KEY = 'pennypath_user';
 
   readonly currentUser = signal<User | null>(this.getStoredUser());
   readonly token = signal<string | null>(this.getStoredToken());

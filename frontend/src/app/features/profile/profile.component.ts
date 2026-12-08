@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService, ThemeMode } from '../../core/services/theme.service';
 import { User } from '../../core/models/user.model';
+import { CurrencySelectComponent } from '../../shared/components/currency-select/currency-select.component';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CurrencySelectComponent],
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.css']
 })
@@ -20,6 +21,10 @@ export class ProfileComponent implements OnInit {
   currencyCode = 'INR';
   newPassword = '';
   confirmPassword = '';
+  showNewPassword = false;
+  showConfirmPassword = false;
+  showAccountPassword = false;
+  sessionPassword = '••••••••';
 
   isSaving = false;
   successMessage = '';
@@ -31,6 +36,16 @@ export class ProfileComponent implements OnInit {
       this.fullName = u.full_name;
       this.currencyCode = u.currency_code || 'INR';
     }
+    try {
+      const saved = sessionStorage.getItem('pp_session_pwd');
+      if (saved) {
+        this.sessionPassword = saved;
+      }
+    } catch (_) {}
+  }
+
+  toggleAccountPassword() {
+    this.showAccountPassword = !this.showAccountPassword;
   }
 
   saveProfile() {
@@ -56,6 +71,12 @@ export class ProfileComponent implements OnInit {
       next: () => {
         this.isSaving = false;
         this.successMessage = 'Profile updated successfully!';
+        if (this.newPassword) {
+          this.sessionPassword = this.newPassword;
+          try {
+            sessionStorage.setItem('pp_session_pwd', this.newPassword);
+          } catch (_) {}
+        }
         this.newPassword = '';
         this.confirmPassword = '';
       },

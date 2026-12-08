@@ -1,0 +1,349 @@
+<div class="modal-backdrop" (click)="closeModal()">
+  <div class="modal-dialog scanner-dialog" (click)="$event.stopPropagation()">
+    <!-- Modal Header -->
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="scanner-header-icon">
+          <span class="material-symbols-outlined">document_scanner</span>
+        </div>
+        <div>
+          <h2>Smart Receipt Scanner</h2>
+          <p class="modal-subtitle">Auto-extract amount, vendor &amp; category from any bill or receipt</p>
+        </div>
+      </div>
+      <button class="btn-icon modal-close-btn" (click)="closeModal()" title="Close">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <!-- Hidden File Inputs -->
+    <input
+      #cameraInput
+      type="file"
+      accept="image/*"
+      capture="environment"
+      (change)="onFileChange($event)"
+      style="display: none;"
+    />
+    <input
+      #fileInput
+      type="file"
+      accept="image/*"
+      (change)="onFileChange($event)"
+      style="display: none;"
+    />
+
+    <!-- STATE 1: UPLOAD / CAMERA PICKER -->
+    <div class="modal-body" *ngIf="state === 'upload'">
+      <div class="alert alert-warning mb-4" *ngIf="errorMessage">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined font-md">warning</span>
+          <span>{{ errorMessage }}</span>
+        </div>
+      </div>
+
+      <div
+        class="scanner-dropzone"
+        (dragover)="onDragOver($event)"
+        (drop)="onDrop($event)"
+      >
+        <div class="dropzone-icon-circle">
+          <span class="material-symbols-outlined">receipt_long</span>
+        </div>
+        <h3>Snap or Drag &amp; Drop Receipt</h3>
+        <p class="text-muted font-sm mb-6">Take a photo of your paper bill or upload an invoice</p>
+
+        <div class="scanner-btn-group">
+          <button type="button" class="btn btn-primary btn-lg" (click)="triggerCamera()">
+            <span class="material-symbols-outlined">photo_camera</span>
+            <span>Capture with Camera</span>
+          </button>
+          <button type="button" class="btn btn-outline btn-lg" (click)="triggerFilePicker()">
+            <span class="material-symbols-outlined">upload_file</span>
+            <span>Browse Photos</span>
+          </button>
+        </div>
+
+        <div class="sample-receipt-hint">
+          <span>Don't have a receipt on hand?</span>
+          <button type="button" class="btn-link" (click)="loadSampleReceipt()">
+            ⚡ Try with a Sample Cafe Bill
+          </button>
+        </div>
+      </div>
+
+      <div class="scanner-feature-cards">
+        <div class="feature-item">
+          <span class="material-symbols-outlined text-primary">auto_awesome</span>
+          <div>
+            <strong>Instant Categorization</strong>
+            <span>Maps to Food, Fuel, Groceries &amp; more</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="material-symbols-outlined text-green">currency_rupee</span>
+          <div>
+            <strong>Grand Total Detection</strong>
+            <span>Pulls total payable, tax &amp; date</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="material-symbols-outlined text-purple">privacy_tip</span>
+          <div>
+            <strong>Private &amp; Secure</strong>
+            <span>Runs locally on-device or encrypted</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATE: LIVE CAMERA VIEWFINDER -->
+    <div class="modal-body live-camera-body" *ngIf="state === 'camera'">
+      <div class="live-camera-container">
+        <video #videoPlayer class="live-camera-video" autoplay playsinline muted></video>
+        
+        <!-- Viewfinder Overlay & Framing Box -->
+        <div class="camera-overlay">
+          <div class="receipt-frame-guide">
+            <div class="frame-corner corner-tl"></div>
+            <div class="frame-corner corner-tr"></div>
+            <div class="frame-corner corner-bl"></div>
+            <div class="frame-corner corner-br"></div>
+            <div class="frame-guide-hint">
+              <span class="material-symbols-outlined font-sm">crop_free</span>
+              <span>Align receipt inside box</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Camera Controls Bar -->
+      <div class="camera-controls-bar">
+        <button type="button" class="camera-action-btn" (click)="cancelCamera()" title="Cancel camera">
+          <span class="material-symbols-outlined">close</span>
+          <span class="btn-subtext">Cancel</span>
+        </button>
+
+        <button type="button" class="camera-shutter-btn" (click)="captureFrame()" title="Snap Receipt Photo">
+          <div class="shutter-inner-ring">
+            <span class="material-symbols-outlined">photo_camera</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          class="camera-action-btn"
+          *ngIf="hasMultipleCameras"
+          (click)="toggleCameraFacing()"
+          title="Switch Camera"
+        >
+          <span class="material-symbols-outlined">flip_camera_ios</span>
+          <span class="btn-subtext">Flip</span>
+        </button>
+        <button
+          type="button"
+          class="camera-action-btn"
+          *ngIf="!hasMultipleCameras"
+          (click)="triggerFilePicker()"
+          title="Browse photos instead"
+        >
+          <span class="material-symbols-outlined">photo_library</span>
+          <span class="btn-subtext">Photos</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STATE 2: SCANNING / PROCESSING ANIMATION -->
+    <div class="modal-body scanning-state-body" *ngIf="state === 'scanning'">
+      <div class="scanner-viewport" *ngIf="imagePreviewUrl">
+        <img [src]="imagePreviewUrl" alt="Receipt preview" class="receipt-scan-preview" />
+        <div class="scanning-laser-line"></div>
+        <div class="scanning-overlay-glow"></div>
+      </div>
+
+      <div class="scanning-info-block">
+        <div class="scanner-spinner"></div>
+        <h3>{{ statusMessage }}</h3>
+        <p class="text-muted font-sm">Analyzing receipt layout, typography &amp; numbers...</p>
+
+        <div class="progress-bar mt-4">
+          <div class="progress-bar-fill bg-primary" [style.width.%]="scanProgress"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATE 3 & 4: REVIEW & SAVE EXPENSE -->
+    <div class="modal-body" *ngIf="state === 'review' || state === 'saving'">
+      <div class="review-layout">
+        <!-- Left: Image Preview & Engine Badge -->
+        <div class="review-left">
+          <div class="receipt-thumbnail-card" *ngIf="imagePreviewUrl">
+            <img [src]="imagePreviewUrl" alt="Scanned Receipt" class="receipt-thumb-img" />
+            <div class="engine-badge-overlay">
+              <span class="badge" [ngClass]="scanResult?.engine_used === 'GEMINI_VISION' ? 'badge-blue' : 'badge-teal'">
+                <span class="material-symbols-outlined font-sm">
+                  {{ scanResult?.engine_used === 'GEMINI_VISION' ? 'psychology' : 'document_scanner' }}
+                </span>
+                {{ scanResult?.engine_used === 'GEMINI_VISION' ? 'Gemini AI Vision' : 'Neural OCR' }}
+              </span>
+              <span class="badge badge-green" *ngIf="scanResult?.confidence">
+                {{ (scanResult!.confidence * 100) | number:'1.0-0' }}% Match
+              </span>
+            </div>
+          </div>
+
+          <!-- Line items if available -->
+          <div class="detected-items-card" *ngIf="formItems.length > 0">
+            <h4 class="font-xs font-bold text-muted uppercase mb-2">Detected Items ({{ formItems.length }})</h4>
+            <ul class="items-list">
+              <li *ngFor="let item of formItems" class="item-row">
+                <span class="item-name">{{ item.name }}</span>
+                <span class="item-price" *ngIf="item.amount">₹{{ item.amount | number:'1.2-2' }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Right: Pre-filled Form Fields -->
+        <div class="review-right">
+          <div class="alert alert-danger" *ngIf="errorMessage">
+            {{ errorMessage }}
+          </div>
+
+          <!-- Destination Selector (Personal / Group / Trip) -->
+          <div class="destination-pills mb-4">
+            <button
+              type="button"
+              class="dest-pill"
+              [class.active]="formDestination === 'PERSONAL'"
+              (click)="formDestination = 'PERSONAL'"
+            >
+              <span class="material-symbols-outlined font-sm">person</span>
+              <span>Personal</span>
+            </button>
+            <button
+              type="button"
+              class="dest-pill"
+              [class.active]="formDestination === 'GROUP'"
+              (click)="formDestination = 'GROUP'"
+            >
+              <span class="material-symbols-outlined font-sm">diversity_3</span>
+              <span>Group</span>
+            </button>
+            <button
+              type="button"
+              class="dest-pill"
+              [class.active]="formDestination === 'TRIP'"
+              (click)="formDestination = 'TRIP'"
+            >
+              <span class="material-symbols-outlined font-sm">flight_takeoff</span>
+              <span>Trip</span>
+            </button>
+          </div>
+
+          <!-- Group Select Dropdown -->
+          <div class="form-group" *ngIf="formDestination === 'GROUP'">
+            <label class="form-label">Assign to Group</label>
+            <select class="form-select" [(ngModel)]="formGroupId">
+              <option [ngValue]="null" disabled>Select group</option>
+              <option *ngFor="let g of groups" [ngValue]="g.id">{{ g.name }}</option>
+            </select>
+          </div>
+
+          <!-- Trip Select Dropdown -->
+          <div class="form-group" *ngIf="formDestination === 'TRIP'">
+            <label class="form-label">Assign to Trip</label>
+            <select class="form-select" [(ngModel)]="formTripId">
+              <option [ngValue]="null" disabled>Select trip</option>
+              <option *ngFor="let t of trips" [ngValue]="t.id">{{ t.name }}</option>
+            </select>
+          </div>
+
+          <!-- Title -->
+          <div class="form-group">
+            <label class="form-label">Expense Title *</label>
+            <input
+              type="text"
+              class="form-input"
+              [(ngModel)]="formTitle"
+              placeholder="e.g. Starbucks Cafe"
+            />
+          </div>
+
+          <!-- Amount & Date Grid -->
+          <div class="grid-2 mb-4">
+            <div class="form-group mb-0">
+              <label class="form-label">Grand Total (₹) *</label>
+              <div class="input-with-icon">
+                <span class="input-prefix">₹</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  class="form-input pl-8 font-bold text-primary font-lg"
+                  [(ngModel)]="formAmount"
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
+
+            <div class="form-group mb-0">
+              <label class="form-label">Date *</label>
+              <input
+                type="date"
+                class="form-input"
+                [(ngModel)]="formDate"
+              />
+            </div>
+          </div>
+
+          <!-- Category & Merchant Grid -->
+          <div class="grid-2 mb-4">
+            <div class="form-group mb-0">
+              <label class="form-label">Category</label>
+              <select class="form-select" [(ngModel)]="formCategoryId">
+                <option *ngFor="let c of categories" [ngValue]="c.id">
+                  {{ c.name }}
+                </option>
+              </select>
+            </div>
+
+            <div class="form-group mb-0">
+              <label class="form-label">Vendor / Store</label>
+              <input
+                type="text"
+                class="form-input"
+                [(ngModel)]="formMerchant"
+                placeholder="Store Name"
+              />
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div class="form-group mb-0">
+            <label class="form-label">Notes / Breakdown</label>
+            <input
+              type="text"
+              class="form-input"
+              [(ngModel)]="formNotes"
+              placeholder="Optional notes or GST details"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="modal-footer" *ngIf="state === 'review' || state === 'saving'">
+      <button type="button" class="btn btn-outline" (click)="retake()" [disabled]="state === 'saving'">
+        <span class="material-symbols-outlined">restart_alt</span>
+        <span>Retake / Rescan</span>
+      </button>
+
+      <button type="button" class="btn btn-primary" (click)="saveExpense()" [disabled]="state === 'saving'">
+        <span class="material-symbols-outlined" *ngIf="state !== 'saving'">check_circle</span>
+        <span class="material-symbols-outlined spin-icon" *ngIf="state === 'saving'">progress_activity</span>
+        <span>{{ state === 'saving' ? 'Recording Expense...' : 'Save Scanned Expense' }}</span>
+      </button>
+    </div>
+  </div>
+</div>

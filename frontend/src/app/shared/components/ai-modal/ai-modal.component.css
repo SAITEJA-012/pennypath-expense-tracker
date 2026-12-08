@@ -128,3 +128,39 @@
   font-size: 1.25rem;
   font-weight: 800;
 }
+
+.parsed-scope-item {
+  grid-column: 1 / -1;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-color);
+  gap: 6px;
+}
+
+.parsed-scope-select {
+  padding: 7px 11px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.scope-split-hint,
+.scope-private-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  margin-top: 2px;
+}
+
+.scope-split-hint {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.scope-private-hint {
+  color: var(--text-muted);
+}
+
+.scope-split-hint .material-symbols-outlined,
+.scope-private-hint .material-symbols-outlined {
+  font-size: 15px;
+}

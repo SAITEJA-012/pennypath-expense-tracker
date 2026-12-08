@@ -5,7 +5,8 @@ import {
   NaturalLanguageParseResult,
   CategorizeResult,
   SpendingInsightsResponse,
-  DuplicateCheckResult
+  DuplicateCheckResult,
+  ReceiptScanResult
 } from '../models/ai.model';
 
 @Injectable({
@@ -31,4 +32,15 @@ export class AiService {
   checkDuplicate(title: string, amount: number, date: string, merchant?: string): Observable<DuplicateCheckResult> {
     return this.http.post<DuplicateCheckResult>(`${this.apiUrl}/check-duplicate`, { title, amount, date, merchant });
   }
+
+  parseReceiptText(text: string): Observable<ReceiptScanResult> {
+    return this.http.post<ReceiptScanResult>(`${this.apiUrl}/parse-receipt-text`, { text });
+  }
+
+  scanReceiptImage(file: File): Observable<ReceiptScanResult> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<ReceiptScanResult>(`${this.apiUrl}/scan-receipt`, formData);
+  }
 }
+

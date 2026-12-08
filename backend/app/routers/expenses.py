@@ -59,7 +59,7 @@ def list_expenses(
     search: Optional[str] = None,
     personal_only: bool = False,
     skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(50, ge=1, le=2000),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -247,8 +247,8 @@ def update_expense(
     if not expense:
         raise HTTPException(status_code=404, detail="Expense not found")
 
-    if expense.creator_id != current_user.id and expense.payer_id != current_user.id:
-        raise HTTPException(status_code=403, detail="You do not have permission to edit this expense")
+    if expense.creator_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the user who entered this bill can edit it")
 
     if exp_in.title is not None:
         expense.title = exp_in.title
@@ -312,8 +312,8 @@ def delete_expense(expense_id: int, db: Session = Depends(get_db), current_user:
     if not expense:
         raise HTTPException(status_code=404, detail="Expense not found")
 
-    if expense.creator_id != current_user.id and expense.payer_id != current_user.id:
-        raise HTTPException(status_code=403, detail="You do not have permission to delete this expense")
+    if expense.creator_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the user who entered this bill can delete it")
 
     if expense.group_id:
         log = ActivityLog(

@@ -7,6 +7,8 @@ class GroupBase(BaseModel):
     name: str
     description: Optional[str] = None
     avatar_url: Optional[str] = None
+    group_type: Optional[str] = "ROOM"  # ROOM, TRIP, GENERAL
+    target_members: Optional[int] = 3
 
 class GroupCreate(GroupBase):
     pass
@@ -15,6 +17,8 @@ class GroupUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
     avatar_url: Optional[str] = None
+    group_type: Optional[str] = None
+    target_members: Optional[int] = None
 
 class GroupMemberOut(BaseModel):
     id: int

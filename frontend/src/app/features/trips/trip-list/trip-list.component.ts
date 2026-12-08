@@ -78,4 +78,18 @@ export class TripListComponent implements OnInit {
       }
     });
   }
+
+  deleteTrip(trip: Trip, event: Event) {
+    event.stopPropagation();
+    if (confirm(`Are you sure you want to delete the trip "${trip.name}"? This cannot be undone.`)) {
+      this.tripService.deleteTrip(trip.id).subscribe({
+        next: () => {
+          this.trips = this.trips.filter(t => t.id !== trip.id);
+        },
+        error: err => {
+          alert(err.error?.detail || 'Failed to delete trip');
+        }
+      });
+    }
+  }
 }

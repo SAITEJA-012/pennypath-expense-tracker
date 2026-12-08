@@ -1,6 +1,7 @@
+import secrets
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import desc
+from sqlalchemy import desc, func
 from typing import List
 from app.database import get_db
 from app.models.user import User
@@ -21,12 +22,29 @@ def get_user_groups(db: Session = Depends(get_db), current_user: User = Depends(
     groups = db.query(Group).filter(Group.id.in_(group_ids)).order_by(desc(Group.created_at)).all()
     return [GroupOut.model_validate(g) for g in groups]
 
+def generate_readable_passkey(group_type: str, db: Session) -> str:
+    prefix = "TRIP" if (group_type or "").upper() == "TRIP" else "ROOM"
+    for _ in range(10):
+        digits = "".join(str(secrets.randbelow(10)) for _ in range(4))
+        code = f"{prefix}-{digits}"
+        if not db.query(Group).filter(Group.invite_code == code).first():
+            return code
+    return f"{prefix}-{secrets.token_hex(3).upper()}"
+
 @router.post("", response_model=GroupOut, status_code=status.HTTP_201_CREATED)
 def create_group(group_in: GroupCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    gtype = (group_in.group_type or "ROOM").upper()
+    if gtype not in ("ROOM", "TRIP", "GENERAL"):
+        gtype = "ROOM"
+    target_members = max(2, min(50, int(group_in.target_members or 3)))
+
     group = Group(
         name=group_in.name,
         description=group_in.description,
         avatar_url=group_in.avatar_url,
+        group_type=gtype,
+        target_members=target_members,
+        invite_code=generate_readable_passkey(gtype, db),
         created_by_id=current_user.id
     )
     db.add(group)
@@ -90,6 +108,10 @@ def update_group(
         group.description = group_in.description
     if group_in.avatar_url is not None:
         group.avatar_url = group_in.avatar_url
+    if group_in.group_type is not None:
+        group.group_type = group_in.group_type.upper()
+    if group_in.target_members is not None:
+        group.target_members = max(2, min(50, int(group_in.target_members)))
 
     db.commit()
     db.refresh(group)
@@ -122,9 +144,12 @@ def join_group_by_code(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    group = db.query(Group).filter(Group.invite_code == body.invite_code.strip()).first()
+    code = body.invite_code.strip()
+    group = db.query(Group).filter(
+        func.upper(Group.invite_code) == code.upper()
+    ).first()
     if not group:
-        raise HTTPException(status_code=404, detail="Invalid group invitation code")
+        raise HTTPException(status_code=404, detail="Invalid group passkey / invitation code")
 
     existing_member = db.query(GroupMember).filter(
         GroupMember.group_id == group.id, GroupMember.user_id == current_user.id
@@ -260,6 +285,14 @@ def get_group_balances(
         raise HTTPException(status_code=403, detail="You are not a member of this group")
 
     summary = compute_balances_and_settlements(db, group_id=group_id)
+    summary.suggested_transfers = [
+        t for t in summary.suggested_transfers
+        if t.payer_id == current_user.id or t.payee_id == current_user.id
+    ]
+    summary.pending_settlements = [
+        s for s in summary.pending_settlements
+        if s.payer_id == current_user.id or s.payee_id == current_user.id
+    ]
     return summary
 
 @router.get("/{group_id}/activity")

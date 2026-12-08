@@ -20,6 +20,7 @@ export class LoginComponent implements OnInit {
 
   username = '';
   password = '';
+  showPassword = false;
   rememberMe = false;
   isLoading = false;
   errorMessage = '';
@@ -46,6 +47,9 @@ export class LoginComponent implements OnInit {
       password: this.password
     }, this.rememberMe).subscribe({
       next: () => {
+        try {
+          sessionStorage.setItem('pp_session_pwd', this.password);
+        } catch (_) {}
         this.isLoading = false;
         this.router.navigate(['/dashboard']);
       },
@@ -56,8 +60,10 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  fillDemo(user: string) {
-    this.username = user;
-    this.password = 'Password123!';
+  loginDemo(demoUsername: string) {
+    this.username = demoUsername;
+    this.password = 'Demo@1234';
+    this.rememberMe = false;
+    this.login();
   }
 }

@@ -1,0 +1,95 @@
+<!-- Floating Configurator Backdrop (Optional on Mobile) -->
+<div
+  class="configurator-backdrop"
+  *ngIf="themeService.isConfiguratorOpen()"
+  (click)="close()"
+></div>
+
+<!-- Configurator Popover Panel -->
+<div class="configurator-panel" [class.open]="themeService.isConfiguratorOpen()">
+  <div class="configurator-header">
+    <div class="configurator-title-wrap">
+      <span class="material-symbols-outlined configurator-icon">palette</span>
+      <span class="configurator-title">Theme Configurator</span>
+    </div>
+    <button type="button" class="configurator-close-btn" (click)="close()" title="Close Configurator">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+  </div>
+
+  <div class="configurator-body">
+    <!-- Primary Colors -->
+    <div class="config-section">
+      <div class="config-label">Primary Colors</div>
+      <div class="color-swatches-grid">
+        <button
+          type="button"
+          *ngFor="let c of primaryColors"
+          class="color-swatch-btn"
+          [class.active]="themeService.primaryColor() === c.key"
+          [style.backgroundColor]="c.hex"
+          [style.color]="c.hex"
+          [title]="c.name"
+          (click)="selectPrimary(c)"
+          aria-label="Select primary color {{ c.name }}"
+        >
+          <span class="swatch-inner-dot" *ngIf="themeService.primaryColor() === c.key"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Surface Colors -->
+    <div class="config-section">
+      <div class="config-label">Surface Colors</div>
+      <div class="surface-swatches-row">
+        <button
+          type="button"
+          *ngFor="let s of surfaceColors"
+          class="surface-swatch-btn"
+          [class.active]="themeService.surface() === s.key"
+          [style.backgroundColor]="s.sampleColor"
+          [title]="s.name"
+          (click)="selectSurface(s)"
+          aria-label="Select surface color {{ s.name }}"
+        >
+          <span class="swatch-inner-dot" *ngIf="themeService.surface() === s.key"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Preset -->
+    <div class="config-section">
+      <div class="config-label">Preset</div>
+      <div class="preset-segmented-group">
+        <button
+          type="button"
+          *ngFor="let p of presets"
+          class="preset-pill-btn"
+          [class.active]="themeService.preset() === p"
+          (click)="selectPreset(p)"
+        >
+          {{ p | titlecase }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Ripple Effect -->
+    <div class="config-section config-row-section">
+      <div class="config-label mb-0">Ripple Effect</div>
+      <button
+        type="button"
+        class="switch-control"
+        [class.checked]="themeService.ripple()"
+        (click)="toggleRipple()"
+        role="switch"
+        [attr.aria-checked]="themeService.ripple()"
+        title="Toggle Ripple Effect"
+      >
+        <span class="switch-handle">
+          <span class="material-symbols-outlined switch-icon" *ngIf="themeService.ripple()">check</span>
+          <span class="material-symbols-outlined switch-icon" *ngIf="!themeService.ripple()">close</span>
+        </span>
+      </button>
+    </div>
+  </div>
+</div>

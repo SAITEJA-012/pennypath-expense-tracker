@@ -27,59 +27,24 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Preferred Currency</label>
-            <select class="form-select" [(ngModel)]="currencyCode" name="currencyCode">
-              <option value="INR">INR (₹) - Indian Rupee</option>
-              <option value="USD">USD ($) - US Dollar</option>
-              <option value="EUR">EUR (€) - Euro</option>
-              <option value="GBP">GBP (£) - British Pound</option>
-            </select>
+            <label class="form-label">Preferred Currency (Top 20 Global Currencies)</label>
+            <app-currency-select [(ngModel)]="currencyCode" name="currencyCode"></app-currency-select>
           </div>
 
           <div class="divider my-4"></div>
 
           <h4 class="mb-3">Appearance & Theme</h4>
-          <p class="text-muted text-sm mb-3">Choose your preferred visual mode for ExpenseMate.</p>
+          <p class="text-muted text-sm mb-3">Customize your primary colors, surface tones, presets, and ripple effects in PennyPath.</p>
 
-          <div class="theme-picker-grid mb-4">
-            <button
-              type="button"
-              class="theme-card"
-              [class.active]="themeService.currentTheme() === 'light'"
-              (click)="setTheme('light')"
-            >
-              <div class="theme-preview light-preview">
-                <div class="preview-sidebar"></div>
-                <div class="preview-body">
-                  <div class="preview-line-short"></div>
-                  <div class="preview-line"></div>
-                </div>
-              </div>
-              <div class="theme-meta">
-                <span class="material-symbols-outlined theme-icon">light_mode</span>
-                <span class="theme-label">Notion Light</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              class="theme-card"
-              [class.active]="themeService.currentTheme() === 'dark'"
-              (click)="setTheme('dark')"
-            >
-              <div class="theme-preview dark-preview">
-                <div class="preview-sidebar"></div>
-                <div class="preview-body">
-                  <div class="preview-line-short"></div>
-                  <div class="preview-line"></div>
-                </div>
-              </div>
-              <div class="theme-meta">
-                <span class="material-symbols-outlined theme-icon">dark_mode</span>
-                <span class="theme-label">Notion Dark</span>
-              </div>
-            </button>
-          </div>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm mb-4"
+            (click)="themeService.openConfigurator()"
+            title="Open PrimeNG Theme Configurator"
+          >
+            <span class="material-symbols-outlined text-primary">palette</span>
+            <span>Customize Primary Colors, Surfaces & Presets</span>
+          </button>
 
           <div class="divider my-4"></div>
 
@@ -87,12 +52,46 @@
 
           <div class="form-group">
             <label class="form-label">New Password (leave blank to keep current)</label>
-            <input type="password" class="form-input" placeholder="••••••••" [(ngModel)]="newPassword" name="newPassword" />
+            <div class="input-icon-wrap">
+              <input
+                [type]="showNewPassword ? 'text' : 'password'"
+                class="form-input pr-10"
+                placeholder="••••••••"
+                [(ngModel)]="newPassword"
+                name="newPassword"
+              />
+              <button
+                type="button"
+                class="password-toggle-btn"
+                (click)="showNewPassword = !showNewPassword"
+                [title]="showNewPassword ? 'Hide password' : 'View password'"
+                tabindex="-1"
+              >
+                <span class="material-symbols-outlined">{{ showNewPassword ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
           </div>
 
           <div class="form-group">
             <label class="form-label">Confirm New Password</label>
-            <input type="password" class="form-input" placeholder="••••••••" [(ngModel)]="confirmPassword" name="confirmPassword" />
+            <div class="input-icon-wrap">
+              <input
+                [type]="showConfirmPassword ? 'text' : 'password'"
+                class="form-input pr-10"
+                placeholder="••••••••"
+                [(ngModel)]="confirmPassword"
+                name="confirmPassword"
+              />
+              <button
+                type="button"
+                class="password-toggle-btn"
+                (click)="showConfirmPassword = !showConfirmPassword"
+                [title]="showConfirmPassword ? 'Hide password' : 'View password'"
+                tabindex="-1"
+              >
+                <span class="material-symbols-outlined">{{ showConfirmPassword ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
           </div>
 
           <button type="submit" class="btn btn-primary" [disabled]="isSaving">
@@ -114,7 +113,7 @@
           </div>
           <div>
             <h3>{{ user.full_name }}</h3>
-            <span class="text-muted">&#64;{{ user.username }}</span>
+            <span class="text-muted">{{ user.email }}</span>
           </div>
         </div>
 
@@ -124,8 +123,26 @@
             <strong>#{{ user.id }}</strong>
           </div>
           <div class="detail-item">
+            <span class="text-muted">Username:</span>
+            <strong>{{ user.username }}</strong>
+          </div>
+          <div class="detail-item">
             <span class="text-muted">Email:</span>
             <strong>{{ user.email }}</strong>
+          </div>
+          <div class="detail-item">
+            <span class="text-muted">Password:</span>
+            <div class="pwd-view-badge">
+              <span class="pwd-view-text font-mono">{{ showAccountPassword ? sessionPassword : '••••••••••••' }}</span>
+              <button
+                type="button"
+                class="pwd-toggle-inline-btn"
+                (click)="toggleAccountPassword()"
+                [title]="showAccountPassword ? 'Hide password' : 'View password'"
+              >
+                <span class="material-symbols-outlined">{{ showAccountPassword ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
           </div>
           <div class="detail-item">
             <span class="text-muted">Account Status:</span>

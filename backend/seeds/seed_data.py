@@ -34,6 +34,9 @@ def run_seed():
             ("Utilities & Bills", "zap", "#eab308"),
             ("Travel & Stays", "plane", "#0d9488"),
             ("Health & Medical", "heart-pulse", "#ef4444"),
+            ("Salary & Income", "trending_up", "#10b981"),
+            ("Freelance & Business", "payments", "#06b6d4"),
+            ("Investments & Dividends", "account_balance", "#8b5cf6"),
             ("Other", "more-horizontal", "#64748b")
         ]
         cat_map = {}
@@ -48,6 +51,9 @@ def run_seed():
 
         # 2. Seed Users
         users_data = [
+            ("saiteja", "saiteja.athmakuri@gmail.com", "Saiteja Athmakuri", "INR"),
+            ("rakesh", "rakesh@example.com", "Rakesh (Rocky)", "INR"),
+            ("manohar", "manohar@example.com", "Manohar (Manu)", "INR"),
             ("alice", "alice@example.com", "Alice Sharma", "INR"),
             ("bob", "bob@example.com", "Bob Verma", "INR"),
             ("charlie", "charlie@example.com", "Charlie Patel", "INR"),
@@ -286,7 +292,7 @@ def run_seed():
         if db.query(Notification).filter(Notification.user_id == alice.id).count() == 0:
             n1 = Notification(
                 user_id=alice.id,
-                title="Welcome to ExpenseMate!",
+                title="Welcome to PennyPath!",
                 message="Start tracking personal expenses or create shared groups with friends.",
                 type="INFO"
             )

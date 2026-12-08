@@ -1,1 +1,1 @@
-# ExpenseMate Backend App Package
+# PennyPath Backend App Package

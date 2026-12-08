@@ -4,7 +4,7 @@ import { Injectable, signal } from '@angular/core';
   providedIn: 'root'
 })
 export class SidebarService {
-  private storageKey = 'expensemate_sidebar_collapsed';
+  private storageKey = 'pennypath_sidebar_collapsed';
 
   // Desktop collapse state (icons-only rail)
   collapsed = signal<boolean>(localStorage.getItem(this.storageKey) === 'true');

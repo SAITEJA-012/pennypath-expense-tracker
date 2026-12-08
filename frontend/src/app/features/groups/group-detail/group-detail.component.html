@@ -1,55 +1,101 @@
-<div class="page-container" *ngIf="group">
+<!-- Loading State -->
+<div class="page-container" *ngIf="isLoading && !group">
+  <div class="card" style="padding: 48px 24px; text-align: center;">
+    <p class="text-muted">Loading sharing workspace...</p>
+  </div>
+</div>
+
+<!-- Error / Not Found Fallback -->
+<div class="page-container" *ngIf="!isLoading && !group && loadError">
+  <div class="card" style="padding: 40px 24px; text-align: center;">
+    <h3 class="mb-3">Unable to Open Workspace</h3>
+    <p class="text-muted mb-4">{{ loadError }}</p>
+    <a routerLink="/groups" class="btn btn-primary">Back to Sharing Hub</a>
+  </div>
+</div>
+
+<div class="page-container sharing-workspace-page" *ngIf="group">
+  <!-- Success Toast Banner (Inspired by RupeeRoute confirmation banner) -->
+  <div class="toast-success-banner mb-4" *ngIf="toastMessage">
+    <div class="toast-content">
+      <span class="material-symbols-outlined">check_circle</span>
+      <span>{{ toastMessage }}</span>
+    </div>
+    <button type="button" class="toast-close-btn" (click)="toastMessage = ''">&times;</button>
+  </div>
+
+  <!-- Top Navigation Strip: Back to Sharing Hub & Mode Pill -->
+  <div class="workspace-nav-strip mb-4">
+    <a routerLink="/groups" class="btn btn-sm btn-outline">
+      <span class="material-symbols-outlined font-sm">arrow_back</span>
+      <span>Back to Sharing Hub</span>
+    </a>
+    <div class="mode-status-pill" [class.trip-pill]="isTripMode">
+      <span class="material-symbols-outlined font-sm">{{ modeIcon }}</span>
+      <span>{{ modeLabel }}</span>
+    </div>
+  </div>
+
   <!-- Group Header Banner -->
-  <div class="card mb-6 group-banner-card">
+  <div class="card mb-6 group-banner-card" [class.trip-accent]="isTripMode">
     <div class="card-body">
       <div class="banner-top">
         <div class="banner-info">
-          <div class="group-hero-avatar">
-            <span class="material-symbols-outlined">diversity_3</span>
+          <div class="group-hero-avatar" [class.trip-avatar]="isTripMode">
+            <span class="material-symbols-outlined">{{ modeIcon }}</span>
           </div>
           <div>
-            <h1 class="banner-title">{{ group.name }}</h1>
-            <p class="banner-subtitle">{{ group.description || 'Collaborative group for shared expenses' }}</p>
+            <div class="banner-title-row">
+              <h1 class="banner-title">{{ group.name }}</h1>
+              <span class="badge badge-teal">
+                <span class="material-symbols-outlined font-xs">groups</span>
+                <span>{{ group.members.length }} of {{ targetMembersCount }} Members Joined</span>
+              </span>
+            </div>
+            <p class="banner-subtitle">{{ group.description || 'Shared bills, member spends, categories & split settlements' }}</p>
           </div>
         </div>
 
         <div class="banner-actions">
-          <!-- Invite Code Pill -->
-          <div class="invite-box" (click)="copyInviteCode()" title="Click to copy invite code">
-            <span class="material-symbols-outlined">key</span>
-            <span>Code: <strong>{{ group.invite_code }}</strong></span>
-            <span class="material-symbols-outlined copy-icon">{{ copySuccess ? 'check' : 'content_copy' }}</span>
+          <!-- Passkey Pill -->
+          <div class="invite-box" (click)="copyInviteCode()" title="Click to copy passkey">
+            <span class="passkey-prefix">PASSKEY:</span>
+            <strong>{{ group.invite_code }}</strong>
+            <span class="copy-action-label">
+              <span class="material-symbols-outlined copy-icon">{{ copySuccess ? 'check' : 'content_copy' }}</span>
+              <span>{{ copySuccess ? 'Copied' : 'Copy' }}</span>
+            </span>
           </div>
 
-          <button class="btn btn-primary" (click)="showAddExpenseModal = true; errorMessage = ''">
+          <button class="btn btn-primary" (click)="openNewBillModal()">
             <span class="material-symbols-outlined">add</span>
-            <span>Add Group Expense</span>
+            <span>Enter New Bill</span>
           </button>
 
-          <button *ngIf="isAdmin" class="btn btn-danger" (click)="deleteGroup()" title="Delete entire group">
-            <span class="material-symbols-outlined">delete_forever</span>
-            <span>Delete Group</span>
+          <button *ngIf="isAdmin" class="btn btn-danger btn-sm" (click)="deleteGroup()" title="Dissolve group">
+            <span class="material-symbols-outlined font-sm">delete_forever</span>
+            <span>Dissolve {{ isTripMode ? 'Trip' : 'Room' }}</span>
           </button>
         </div>
       </div>
 
-      <!-- Quick Metrics inside banner -->
+      <!-- Quick Overall Metrics inside banner -->
       <div class="group-metrics-row" *ngIf="balances">
         <div class="metric-col">
-          <span class="metric-label">Total Group Spend</span>
+          <span class="metric-label">Period Spend ({{ showingPeriodLabel }})</span>
+          <span class="metric-val">₹{{ totalPeriodSpend | number:'1.2-2' }}</span>
+        </div>
+        <div class="metric-col">
+          <span class="metric-label">Total All-Time Spend</span>
           <span class="metric-val">₹{{ balances.total_spending | number:'1.2-2' }}</span>
         </div>
         <div class="metric-col">
-          <span class="metric-label">Members</span>
-          <span class="metric-val">{{ group.members.length }}</span>
+          <span class="metric-label">Pending Settlements</span>
+          <span class="metric-val">{{ mySuggestedTransfers.length }}</span>
         </div>
         <div class="metric-col">
-          <span class="metric-label">Suggested Transfers</span>
-          <span class="metric-val">{{ balances.suggested_transfers.length }}</span>
-        </div>
-        <div class="metric-col">
-          <span class="metric-label">Created</span>
-          <span class="metric-val font-normal">{{ group.created_at | date:'mediumDate' }}</span>
+          <span class="metric-label">Bills in Period</span>
+          <span class="metric-val">{{ periodExpenses.length }}</span>
         </div>
       </div>
     </div>
@@ -60,22 +106,12 @@
         <button
           type="button"
           class="tab-link"
-          [class.active]="activeTab === 'BALANCES'"
-          (click)="activeTab = 'BALANCES'"
+          [class.active]="activeTab === 'WORKSPACE'"
+          (click)="activeTab = 'WORKSPACE'"
         >
-          <span class="material-symbols-outlined">balance</span>
-          <span>Balances & Settlements</span>
-        </button>
-
-        <button
-          type="button"
-          class="tab-link"
-          [class.active]="activeTab === 'EXPENSES'"
-          (click)="activeTab = 'EXPENSES'"
-        >
-          <span class="material-symbols-outlined">receipt_long</span>
-          <span>Shared Expenses</span>
-          <span class="tab-badge">{{ expenses.length }}</span>
+          <span class="material-symbols-outlined">space_dashboard</span>
+          <span>Spends &amp; Categories</span>
+          <span class="tab-badge">{{ periodExpenses.length }}</span>
         </button>
 
         <button
@@ -102,26 +138,115 @@
     </div>
   </div>
 
-  <!-- TAB 1: BALANCES & SETTLEMENT ENGINE -->
-  <div *ngIf="activeTab === 'BALANCES' && balances">
-    <!-- Suggested Minimal Transfers Card -->
-    <div class="card mb-6">
-      <div class="card-header">
-        <div>
-          <h3>Suggested Debt Settlements (Min-Cash-Flow)</h3>
-          <p class="font-sm text-muted">Optimized transfers to settle all group debts with minimal payments.</p>
+  <!-- TAB 1: WORKSPACE (RupeeRoute Sharing Hub Experience: Period Bar, Member Spends, Settlements, Categories, Bills Table) -->
+  <div *ngIf="activeTab === 'WORKSPACE'">
+    <!-- Month & Year Filter Bar -->
+    <div class="period-filter-bar card mb-6">
+      <div class="period-controls-left">
+        <div class="period-title">
+          <span class="material-symbols-outlined text-primary">calendar_month</span>
+          <span>Select Month &amp; Year:</span>
         </div>
-        <span class="badge badge-green" *ngIf="balances.suggested_transfers.length === 0">
-          ✓ All Settled Up!
-        </span>
+        <select class="form-select period-select" [(ngModel)]="selectedMonth" (ngModelChange)="onPeriodChange()">
+          <option *ngFor="let m of monthsList" [ngValue]="m.value">{{ m.label }}</option>
+        </select>
+        <select class="form-select period-select-year" [(ngModel)]="selectedYear" (ngModelChange)="onPeriodChange()">
+          <option *ngFor="let y of availableYears" [ngValue]="y">{{ y }}</option>
+        </select>
       </div>
-      <div class="card-body">
-        <div *ngIf="balances.suggested_transfers.length === 0" class="empty-state py-4">
-          <p class="text-green font-bold">No outstanding debts in this group! Everyone is completely settled.</p>
+      <div class="period-controls-right">
+        <span class="showing-label">Showing: <strong>{{ showingPeriodLabel }}</strong></span>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline"
+          *ngIf="selectedMonth !== 0"
+          (click)="selectedMonth = 0; onPeriodChange()"
+        >
+          Full Year
+        </button>
+      </div>
+    </div>
+
+    <!-- 1. Member Spends & Fair Share Cards Grid -->
+    <div class="section-header-row mb-3">
+      <div>
+        <h2 class="workspace-section-title">Member Spends &amp; Split Balances</h2>
+        <p class="workspace-section-sub">Click any member card to inspect subgroup splits &amp; settle differences.</p>
+      </div>
+    </div>
+
+    <div class="member-cards-grid mb-6">
+      <!-- Joined Members -->
+      <div
+        *ngFor="let mc of memberSpendCards"
+        class="card member-spend-card"
+        (click)="openMemberBreakdown(mc)"
+        title="Click to view detailed split breakdown"
+      >
+        <div class="member-card-top">
+          <div class="member-avatar-lg">{{ mc.initials }}</div>
+          <div class="member-card-identity">
+            <div class="member-name-badges">
+              <span class="member-full-name">{{ mc.fullName }}</span>
+              <span class="badge badge-teal" *ngIf="mc.isCurrentUser">You</span>
+              <span class="badge badge-lavender" *ngIf="mc.isCreator">Creator</span>
+            </div>
+            <span class="member-slot-sub">Member Slot #{{ mc.slotNumber }}</span>
+          </div>
+          <span class="net-pill" [ngClass]="mc.netBalance > 0.01 ? 'net-positive' : (mc.netBalance < -0.01 ? 'net-negative' : 'net-settled')">
+            {{ mc.netBalance > 0.01 ? '+₹' + (mc.netBalance | number:'1.2-2') + ' Gets Back' : (mc.netBalance < -0.01 ? '-₹' + ((-mc.netBalance) | number:'1.2-2') + ' Owes' : '✓ ₹0.00 Settled') }}
+          </span>
         </div>
 
-        <div class="transfer-list" *ngIf="balances.suggested_transfers.length > 0">
-          <div *ngFor="let t of balances.suggested_transfers" class="transfer-card">
+        <div class="member-metrics-split">
+          <div class="metric-mini-box">
+            <span class="metric-mini-label">
+              <span class="material-symbols-outlined font-xs">payments</span>
+              <span>TOTAL SPENT / PAID</span>
+            </span>
+            <span class="metric-mini-val">₹{{ mc.totalPaid | number:'1.2-2' }}</span>
+            <span class="metric-mini-link">View Split Breakdown &rarr;</span>
+          </div>
+
+          <div class="metric-mini-box">
+            <span class="metric-mini-label">
+              <span class="material-symbols-outlined font-xs">balance</span>
+              <span>FAIR SHARE / AVERAGE</span>
+            </span>
+            <span class="metric-mini-val">₹{{ mc.fairShare | number:'1.2-2' }}</span>
+            <span class="metric-mini-link">View Split Breakdown &rarr;</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Waiting Member Slots (when target_members > joined) -->
+      <div *ngFor="let slotNum of waitingSlotNumbers" class="card member-waiting-card">
+        <div class="waiting-icon-wrap">
+          <span class="material-symbols-outlined">hourglass_empty</span>
+        </div>
+        <h4>{{ isTripMode ? 'Trip Mate' : 'Roommate' }} Slot #{{ slotNum }} (Waiting to Join)</h4>
+        <p class="text-muted font-sm">Share passkey <strong>{{ group.invite_code }}</strong> so they can join and appear here.</p>
+        <button type="button" class="btn btn-sm btn-outline" (click)="copyInviteCode()">
+          <span class="material-symbols-outlined font-sm">{{ copySuccess ? 'check' : 'content_copy' }}</span>
+          <span>{{ copySuccess ? 'Passkey Copied' : 'Copy Passkey' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Suggested Settlements Bar (Min-Cash-Flow Transfers involving current user) -->
+    <div class="card mb-6" *ngIf="balances">
+      <div class="card-header flex-between-wrap">
+        <div>
+          <h3>Suggested Debt Settlements</h3>
+          <p class="font-sm text-muted">Transfers involving you to settle your group balance cleanly.</p>
+        </div>
+        <span class="badge badge-green" *ngIf="mySuggestedTransfers.length === 0">
+          ✓ Your Balances Settled!
+        </span>
+      </div>
+      <div class="card-body" *ngIf="mySuggestedTransfers.length > 0">
+        <div class="transfer-list">
+          <div *ngFor="let t of mySuggestedTransfers" class="transfer-card">
             <div class="transfer-flow">
               <span class="person debtor">{{ t.payer_name }}</span>
               <div class="flow-indicator">
@@ -132,163 +257,285 @@
             </div>
 
             <button class="btn btn-sm btn-success" (click)="openSettleModal(t)">
-              <span class="material-symbols-outlined">check_circle</span>
-              <span>Record as Paid</span>
+              <span class="material-symbols-outlined font-sm">check_circle</span>
+              <span>Settle Up</span>
             </button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Member Balances Table -->
-    <div class="card">
-      <div class="card-header">
-        <h3>Member Balances</h3>
+    <!-- 3. Expense Breakdown by Category Grid -->
+    <div class="card mb-6">
+      <div class="card-header flex-between-wrap">
+        <div class="header-title-with-badge">
+          <h3>{{ isTripMode ? 'Trip Expense Breakdown' : 'Room Expense Breakdown' }}</h3>
+          <span class="badge badge-teal">{{ categoryBreakdownCards.length }} active categor{{ categoryBreakdownCards.length === 1 ? 'y' : 'ies' }}</span>
+        </div>
+        <div class="header-btn-group">
+          <button type="button" class="btn btn-sm btn-outline" (click)="openCategoryModal()">
+            <span class="material-symbols-outlined font-sm">add</span>
+            <span>Add Category</span>
+          </button>
+        </div>
       </div>
+      <div class="card-body">
+        <div class="category-cards-grid" *ngIf="categoryBreakdownCards.length > 0">
+          <div
+            *ngFor="let cat of categoryBreakdownCards"
+            class="cat-breakdown-card"
+            (click)="openCategoryDetails(cat)"
+            title="Click to inspect itemized bills in {{ cat.name }}"
+          >
+            <div class="cat-card-top">
+              <div class="cat-icon-badge" [style.backgroundColor]="cat.color + '1a'" [style.color]="cat.color">
+                <span class="material-symbols-outlined">{{ getCategoryIconName(cat.icon) }}</span>
+              </div>
+              <span class="cat-pct-badge">{{ cat.percentage }}%</span>
+            </div>
+            <div class="cat-card-name">{{ cat.name }}</div>
+            <div class="cat-card-amount">₹{{ cat.totalAmount | number:'1.2-2' }}</div>
+            <div class="cat-progress-track">
+              <div class="cat-progress-fill" [style.width.%]="cat.percentage" [style.backgroundColor]="cat.color"></div>
+            </div>
+            <div class="cat-card-footer">
+              <span>{{ cat.billCount }} bill{{ cat.billCount === 1 ? '' : 's' }}</span>
+              <span class="cat-view-link">View bills &rarr;</span>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="categoryBreakdownCards.length === 0" class="empty-state py-6">
+          <span class="material-symbols-outlined empty-icon-sm">category</span>
+          <p class="text-muted">No category spends recorded for <strong>{{ showingPeriodLabel }}</strong> yet.</p>
+          <button type="button" class="btn btn-sm btn-primary mt-2" (click)="openNewBillModal()">
+            + Enter First Bill
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Shared Bills History & Filter Bar -->
+    <div class="card">
+      <div class="card-header flex-between-wrap">
+        <div class="header-title-with-badge">
+          <h3>Shared Bills History</h3>
+          <span class="badge badge-gray">{{ filteredExpenses.length }} entr{{ filteredExpenses.length === 1 ? 'y' : 'ies' }}</span>
+          <span class="badge badge-teal">Total Spend: ₹{{ totalFilteredSpend | number:'1.2-2' }}</span>
+        </div>
+        <div class="header-btn-group">
+          <button type="button" class="btn btn-sm btn-outline" (click)="exportCsv()" title="Export CSV">
+            <span class="material-symbols-outlined font-sm">download</span>
+            <span>CSV</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-outline" (click)="printStatement()" title="Export PDF / Print">
+            <span class="material-symbols-outlined font-sm">picture_as_pdf</span>
+            <span>Export PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="bills-filter-bar">
+        <div class="filter-field search-field">
+          <label class="filter-label">Search</label>
+          <input
+            type="text"
+            class="form-input form-input-sm"
+            placeholder="Purpose, merchant, notes..."
+            [(ngModel)]="filterSearchText"
+            (ngModelChange)="onTableFilterChange()"
+          />
+        </div>
+
+        <div class="filter-field">
+          <label class="filter-label">Paid By</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filterPaidByUserId" (ngModelChange)="onTableFilterChange()">
+            <option [ngValue]="0">All Members</option>
+            <option *ngFor="let m of group.members" [ngValue]="m.user_id">{{ m.user.full_name }}</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label class="filter-label">Split With</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filterSplitWith" (ngModelChange)="onTableFilterChange()">
+            <option value="ALL">All Splits</option>
+            <option value="ALL_MEMBERS">All Members Together</option>
+            <option *ngFor="let m of group.members" [value]="'USER_' + m.user_id">
+              Includes {{ m.user.full_name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label class="filter-label">Category</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filterCategoryId" (ngModelChange)="onTableFilterChange()">
+            <option [ngValue]="0">All Categories</option>
+            <option *ngFor="let c of categories" [ngValue]="c.id">{{ c.name }}</option>
+          </select>
+        </div>
+
+        <div class="filter-reset-wrap" *ngIf="hasActiveTableFilters">
+          <button type="button" class="btn btn-sm btn-secondary" (click)="resetTableFilters()">
+            <span class="material-symbols-outlined font-sm">close</span>
+            <span>Reset Filters</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Shared Bills Table -->
       <div class="card-body p-0">
-        <table class="custom-table">
-          <thead>
-            <tr>
-              <th>Member</th>
-              <th class="text-right">Total Paid</th>
-              <th class="text-right">Total Share</th>
-              <th class="text-right">Net Balance</th>
-              <th class="text-center">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let mb of balances.member_balances">
-              <td>
-                <div class="member-chip">
-                  <div class="mini-avatar">{{ mb.full_name[0] }}</div>
-                  <div>
-                    <span class="font-bold">{{ mb.full_name }}</span>
-                    <span class="text-muted font-sm d-block">&#64;{{ mb.username }}</span>
+        <div class="table-container border-0">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Purpose / Description</th>
+                <th>Category</th>
+                <th class="text-right">Total Bill (₹)</th>
+                <th>Paid By</th>
+                <th>Split With</th>
+                <th class="text-right">Share / Person</th>
+                <th class="text-center" style="width: 100px;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let e of paginatedExpenses">
+                <td class="whitespace-nowrap">{{ e.date | date:'dd MMM yyyy' }}</td>
+                <td>
+                  <span class="font-bold text-main">{{ e.title }}</span>
+                  <span class="text-muted font-xs d-block" *ngIf="e.notes || e.merchant">
+                    {{ e.merchant ? ('at ' + e.merchant) : '' }}{{ e.merchant && e.notes ? ' • ' : '' }}{{ e.notes || '' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge badge-teal">{{ e.category?.name || 'General' }}</span>
+                </td>
+                <td class="text-right font-bold">₹{{ e.amount | number:'1.2-2' }}</td>
+                <td><strong>{{ e.payer?.full_name || 'Member' }}</strong></td>
+                <td>
+                  <span class="split-with-pill">{{ getSplitWithLabel(e) }}</span>
+                </td>
+                <td class="text-right font-semibold text-primary">{{ getPerPersonDisplay(e) }}</td>
+                <td class="text-center">
+                  <div class="table-action-btns" *ngIf="canManageExpense(e); else readOnlyAction">
+                    <button class="btn-icon-xs" (click)="openEditBillModal(e)" title="Edit Shared Bill">
+                      <span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+                    </button>
+                    <button class="btn-icon-xs text-danger" (click)="deleteExpense(e.id)" title="Delete Shared Bill">
+                      <span class="material-symbols-outlined" style="font-size: 16px;">delete</span>
+                    </button>
                   </div>
-                </div>
-              </td>
-              <td class="text-right">₹{{ mb.total_paid | number:'1.2-2' }}</td>
-              <td class="text-right">₹{{ mb.total_allocated | number:'1.2-2' }}</td>
-              <td class="text-right font-bold text-lg" [ngClass]="mb.net_balance > 0 ? 'text-green' : (mb.net_balance < 0 ? 'text-rose' : 'text-muted')">
-                {{ mb.net_balance > 0 ? '+' : '' }}₹{{ mb.net_balance | number:'1.2-2' }}
-              </td>
-              <td class="text-center">
-                <span class="badge" [ngClass]="mb.net_balance > 0 ? 'badge-green' : (mb.net_balance < 0 ? 'badge-rose' : 'badge-gray')">
-                  {{ mb.net_balance > 0 ? 'Gets back' : (mb.net_balance < 0 ? 'Owes group' : 'Settled') }}
-                </span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                  <ng-template #readOnlyAction>
+                    <span class="text-muted font-xs" title="Only the member who entered this bill can edit or delete it">—</span>
+                  </ng-template>
+                </td>
+              </tr>
+              <tr *ngIf="filteredExpenses.length === 0">
+                <td colspan="8" class="text-center py-6 text-muted">
+                  No shared bills found for <strong>{{ showingPeriodLabel }}</strong>. Click "Enter New Bill" to add one!
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pagination Footer -->
+      <div class="card-footer pagination-footer" *ngIf="totalPages > 1">
+        <span class="text-muted font-sm">Page {{ currentPage }} of {{ totalPages }}</span>
+        <div class="pagination-btns">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline"
+            [disabled]="currentPage === 1"
+            (click)="setPage(currentPage - 1)"
+          >
+            &larr; Prev
+          </button>
+          <button
+            type="button"
+            *ngFor="let p of pageNumbers"
+            class="btn btn-sm"
+            [ngClass]="p === currentPage ? 'btn-primary' : 'btn-outline'"
+            (click)="setPage(p)"
+          >
+            {{ p }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline"
+            [disabled]="currentPage === totalPages"
+            (click)="setPage(currentPage + 1)"
+          >
+            Next &rarr;
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- TAB 2: SHARED EXPENSES -->
-  <div *ngIf="activeTab === 'EXPENSES'">
-    <div class="card">
-      <div class="card-body p-0">
-        <table class="custom-table">
-          <thead>
-            <tr>
-              <th>Expense</th>
-              <th>Category</th>
-              <th>Date</th>
-              <th>Paid By</th>
-              <th>Split Method</th>
-              <th class="text-right">Amount</th>
-              <th class="text-center">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let e of expenses">
-              <td>
-                <span class="font-bold">{{ e.title }}</span>
-                <span class="text-muted font-sm d-block" *ngIf="e.merchant">at {{ e.merchant }}</span>
-              </td>
-              <td><span class="badge badge-teal">{{ e.category?.name }}</span></td>
-              <td>{{ e.date | date:'mediumDate' }}</td>
-              <td><strong>{{ e.payer?.full_name }}</strong></td>
-              <td><span class="badge badge-lavender">{{ e.split_method }}</span></td>
-              <td class="text-right font-bold">₹{{ e.amount | number:'1.2-2' }}</td>
-              <td class="text-center">
-                <button class="btn-icon-sm text-danger" (click)="deleteExpense(e.id)" title="Delete">
-                  <span class="material-symbols-outlined">delete</span>
-                </button>
-              </td>
-            </tr>
-            <tr *ngIf="expenses.length === 0">
-              <td colspan="7" class="text-center py-6 text-muted">
-                No shared expenses in this group yet. Click "Add Group Expense" to add one!
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB 3: MEMBERS -->
+  <!-- TAB 2: MEMBERS -->
   <div *ngIf="activeTab === 'MEMBERS'">
     <div class="card">
-      <div class="card-header">
+      <div class="card-header flex-between-wrap">
         <h3>Group Members ({{ group.members.length }})</h3>
         <button class="btn btn-sm btn-outline" (click)="showAddMemberModal = true">
-          <span class="material-symbols-outlined">person_add</span>
+          <span class="material-symbols-outlined font-sm">person_add</span>
           <span>Add Member</span>
         </button>
       </div>
       <div class="card-body p-0">
-        <table class="custom-table">
-          <thead>
-            <tr>
-              <th>Member Name</th>
-              <th>Username</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Joined Date</th>
-              <th *ngIf="isAdmin" class="text-center">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let m of group.members">
-              <td>
-                <div class="member-chip">
-                  <div class="mini-avatar">{{ m.user.full_name[0] }}</div>
-                  <span class="font-bold">{{ m.user.full_name }}</span>
-                </div>
-              </td>
-              <td>&#64;{{ m.user.username }}</td>
-              <td>{{ m.user.email }}</td>
-              <td>
-                <span class="badge" [ngClass]="m.role === 'admin' ? 'badge-blue' : 'badge-gray'">
-                  {{ m.role | titlecase }}
-                </span>
-              </td>
-              <td>{{ m.joined_at | date:'mediumDate' }}</td>
-              <td *ngIf="isAdmin" class="text-center">
-                <button
-                  *ngIf="m.user_id !== authService.currentUser()?.id"
-                  class="btn-icon-sm text-danger"
-                  (click)="removeMember(m.user_id, m.user.full_name)"
-                  title="Remove {{ m.user.full_name }} from group"
-                >
-                  <span class="material-symbols-outlined">person_remove</span>
-                </button>
-                <span *ngIf="m.user_id === authService.currentUser()?.id" class="text-muted text-xs font-semibold">Admin (You)</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-container border-0">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Member Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Joined Date</th>
+                <th *ngIf="isAdmin" class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of group.members">
+                <td>
+                  <div class="member-chip">
+                    <div class="mini-avatar">{{ getInitials(m.user.full_name) }}</div>
+                    <span class="font-bold">{{ m.user.full_name }}</span>
+                  </div>
+                </td>
+                <td>{{ m.user.email }}</td>
+                <td>
+                  <span class="badge" [ngClass]="m.role === 'admin' ? 'badge-blue' : 'badge-gray'">
+                    {{ m.role | titlecase }}
+                  </span>
+                </td>
+                <td>{{ m.joined_at | date:'mediumDate' }}</td>
+                <td *ngIf="isAdmin" class="text-center">
+                  <button
+                    *ngIf="m.user_id !== authService.currentUser()?.id"
+                    class="btn-icon-sm text-danger"
+                    (click)="removeMember(m.user_id, m.user.full_name)"
+                    title="Remove {{ m.user.full_name }} from group"
+                  >
+                    <span class="material-symbols-outlined">person_remove</span>
+                  </button>
+                  <span *ngIf="m.user_id === authService.currentUser()?.id" class="text-muted text-xs font-semibold">Admin (You)</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- TAB 4: ACTIVITY LOG -->
+  <!-- TAB 3: ACTIVITY LOG -->
   <div *ngIf="activeTab === 'ACTIVITY'">
     <div class="card">
       <div class="card-header">
-        <h3>Audit & Activity History</h3>
+        <h3>Audit &amp; Activity History</h3>
       </div>
       <div class="card-body">
         <div class="timeline" *ngIf="activities.length > 0">
@@ -309,7 +556,509 @@
     </div>
   </div>
 
-  <!-- Modal: Record Settlement -->
+  <!-- ===================================================================== -->
+  <!-- POPUP 1: ENTER NEW SHARED BILL / EDIT SHARED BILL (WITH SPLIT POPUP)  -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop" *ngIf="showBillModal" (click)="showBillModal = false">
+    <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">{{ isEditingBill ? 'MODIFY ENTRY' : (modeLabel | uppercase) }} &bull; {{ group.name | uppercase }}</span>
+          <h3>{{ isEditingBill ? 'Edit Shared Bill' : 'Enter New Shared Bill' }}</h3>
+        </div>
+        <button class="close-btn" (click)="showBillModal = false">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="alert-box alert-error" *ngIf="errorMessage">
+          <span class="material-symbols-outlined font-sm">error</span>
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label class="form-label">Date *</label>
+            <input type="date" class="form-input" [(ngModel)]="billDate" />
+          </div>
+          <div class="form-group flex-1">
+            <label class="form-label">Total Bill Amount (₹ INR) *</label>
+            <input
+              type="number"
+              class="form-input font-bold"
+              placeholder="0.00"
+              step="0.01"
+              min="0.01"
+              [(ngModel)]="billAmount"
+              (ngModelChange)="syncCustomValuesForMethod()"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label class="form-label">Purpose / Description *</label>
+            <input
+              type="text"
+              class="form-input"
+              placeholder="e.g. KFC, Rent, Groceries, Rapido, Hotel"
+              [(ngModel)]="billTitle"
+            />
+          </div>
+
+          <div class="form-group flex-1">
+            <div class="label-with-action">
+              <label class="form-label mb-0">Category *</label>
+              <button type="button" class="inline-add-link" (click)="openCategoryModal()">
+                + Add New Category
+              </button>
+            </div>
+            <select class="form-select mt-1" [(ngModel)]="billCategoryId">
+              <option *ngFor="let c of categories" [ngValue]="c.id">{{ c.name }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Paid By (Who paid this bill?) *</label>
+          <select class="form-select" [(ngModel)]="billPayerId">
+            <option *ngFor="let m of group.members" [ngValue]="m.user_id">
+              {{ m.user.full_name }}{{ m.user_id === authService.currentUser()?.id ? ' (You)' : '' }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Split Between Interactive Box -->
+        <div class="split-box-panel mb-4">
+          <div class="split-box-header">
+            <div class="split-box-title">
+              <span class="material-symbols-outlined text-primary font-sm">groups</span>
+              <span>Split Between (Select who shares this bill):</span>
+            </div>
+            <div class="split-quick-actions">
+              <button type="button" class="btn-chip-xs" (click)="selectAllMembersForSplit()">Select All</button>
+              <button type="button" class="btn-chip-xs" (click)="selectOnlyMeForSplit()">Only Me</button>
+            </div>
+          </div>
+
+          <!-- Split Method Pills (Equal default like RupeeRoute, plus Exact / Percent / Shares) -->
+          <div class="split-method-tabs mb-3">
+            <button
+              type="button"
+              class="split-method-pill"
+              [class.active]="billSplitMethod === 'EQUAL'"
+              (click)="setBillSplitMethod('EQUAL')"
+            >
+              Equal
+            </button>
+            <button
+              type="button"
+              class="split-method-pill"
+              [class.active]="billSplitMethod === 'EXACT'"
+              (click)="setBillSplitMethod('EXACT')"
+            >
+              Exact (₹)
+            </button>
+            <button
+              type="button"
+              class="split-method-pill"
+              [class.active]="billSplitMethod === 'PERCENT'"
+              (click)="setBillSplitMethod('PERCENT')"
+            >
+              Percent (%)
+            </button>
+            <button
+              type="button"
+              class="split-method-pill"
+              [class.active]="billSplitMethod === 'SHARES'"
+              (click)="setBillSplitMethod('SHARES')"
+            >
+              Shares
+            </button>
+          </div>
+
+          <!-- Member Checkboxes Grid -->
+          <div class="split-members-grid">
+            <div
+              *ngFor="let m of group.members"
+              class="split-member-item"
+              [class.selected]="isMemberSelectedForSplit(m.user_id)"
+            >
+              <label class="split-member-check">
+                <input
+                  type="checkbox"
+                  [checked]="isMemberSelectedForSplit(m.user_id)"
+                  (change)="toggleMemberForSplit(m.user_id)"
+                />
+                <span class="split-mini-avatar">{{ getInitials(m.user.full_name) }}</span>
+                <span class="split-member-name">
+                  {{ m.user.full_name }}{{ m.user_id === authService.currentUser()?.id ? ' (You)' : '' }}
+                </span>
+              </label>
+
+              <!-- Custom Input when non-EQUAL split mode is chosen -->
+              <div class="split-custom-input-wrap" *ngIf="billSplitMethod !== 'EQUAL' && isMemberSelectedForSplit(m.user_id)">
+                <input
+                  type="number"
+                  class="form-input split-val-input"
+                  [(ngModel)]="billCustomValues[m.user_id]"
+                  min="0"
+                  step="0.01"
+                />
+                <span class="split-unit">
+                  {{ billSplitMethod === 'EXACT' ? '₹' : (billSplitMethod === 'PERCENT' ? '%' : 'sh') }}
+                </span>
+                <span class="split-calc-hint" *ngIf="billSplitMethod === 'SHARES'">
+                  (₹{{ getShareForUserInSharesMode(m.user_id) | number:'1.0-0' }})
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Split Summary Banner -->
+          <div class="split-summary-banner mt-3">
+            <div class="split-summary-left">
+              <span class="material-symbols-outlined font-sm">auto_awesome</span>
+              <span>
+                Split Between: <strong>{{ billSelectedMemberIds.length }} member{{ billSelectedMemberIds.length === 1 ? '' : 's' }}</strong>
+              </span>
+            </div>
+            <div class="split-summary-right">
+              <span *ngIf="billSplitMethod === 'EQUAL'">
+                ₹{{ perPersonPreviewAmount | number:'1.2-2' }} / person
+              </span>
+              <span *ngIf="billSplitMethod === 'EXACT'">
+                Allocated: ₹{{ customSplitSum | number:'1.2-2' }} / ₹{{ (billAmount || 0) | number:'1.2-2' }}
+              </span>
+              <span *ngIf="billSplitMethod === 'PERCENT'">
+                Total: {{ customSplitSum | number:'1.1-1' }}% / 100%
+              </span>
+              <span *ngIf="billSplitMethod === 'SHARES'">
+                Total Shares: {{ customSplitSum | number:'1.0-2' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional: Split Bill Across Future Months (New Bills Only) -->
+        <div class="split-box-panel mb-4" *ngIf="!isEditingBill">
+          <label class="future-months-toggle">
+            <input type="checkbox" [(ngModel)]="billSplitAcrossMonths" />
+            <span class="material-symbols-outlined text-primary font-sm">autorenew</span>
+            <span>Split Bill Across Future Months (Optional)</span>
+          </label>
+
+          <div class="future-months-row mt-3" *ngIf="billSplitAcrossMonths">
+            <div class="flex-1">
+              <label class="form-label">Number of Months</label>
+              <select class="form-select" [(ngModel)]="billInstallmentMonths">
+                <option [ngValue]="2">2 Months</option>
+                <option [ngValue]="3">3 Months</option>
+                <option [ngValue]="4">4 Months</option>
+                <option [ngValue]="6">6 Months</option>
+                <option [ngValue]="12">12 Months</option>
+              </select>
+            </div>
+            <div class="flex-1">
+              <label class="form-label">Monthly Installment</label>
+              <div class="installment-preview-box">
+                {{ billAmount && billAmount > 0 ? ('₹' + (monthlyInstallmentPreview | number:'1.2-2') + ' / month') : 'Enter bill amount above' }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group mb-0">
+          <label class="form-label">Notes (Optional)</label>
+          <input type="text" class="form-input" placeholder="Additional bill reference or notes..." [(ngModel)]="billNotes" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showBillModal = false">Cancel</button>
+        <button
+          class="btn btn-primary"
+          (click)="saveSharedBill()"
+          [disabled]="isSaving || !billTitle.trim() || !billAmount"
+        >
+          {{ isSaving ? 'Saving...' : (isEditingBill ? 'Save Changes →' : 'Save Shared Bill →') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- POPUP 2: ADD CUSTOM CATEGORY MODAL                                    -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop modal-z-top" *ngIf="showCategoryModal" (click)="showCategoryModal = false">
+    <div class="modal-dialog modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">{{ modeLabel | uppercase }} &bull; ADD CATEGORY</span>
+          <h3>Add Custom Category</h3>
+        </div>
+        <button class="close-btn" (click)="showCategoryModal = false">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="font-sm text-muted mb-4">
+          Enter a name for your new category. It will immediately appear in your category breakdown and bill forms.
+        </p>
+
+        <div class="form-group">
+          <label class="form-label">Category Name *</label>
+          <input
+            type="text"
+            class="form-input"
+            placeholder="e.g. WiFi / Internet, Cleaning, Snacks, Maintenance"
+            [(ngModel)]="newCategoryName"
+          />
+        </div>
+
+        <div class="form-group mb-0">
+          <label class="form-label">Badge Color</label>
+          <div class="cat-color-swatches">
+            <button
+              type="button"
+              *ngFor="let col of categoryColorOptions"
+              class="cat-swatch-dot"
+              [style.backgroundColor]="col"
+              [class.active]="newCategoryColor === col"
+              (click)="newCategoryColor = col"
+            ></button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showCategoryModal = false">Cancel</button>
+        <button
+          class="btn btn-primary"
+          (click)="saveCustomCategory()"
+          [disabled]="isSaving || !newCategoryName.trim()"
+        >
+          {{ isSaving ? 'Saving...' : '✓ Save Category' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- POPUP 3: DETAILED SPLIT BREAKDOWN MODAL (ON MEMBER CARD CLICK)        -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop" *ngIf="showSplitBreakdownModal && selectedMemberForBreakdown" (click)="showSplitBreakdownModal = false">
+    <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">{{ modeLabel | uppercase }} &bull; DETAILED SPLIT BREAKDOWN</span>
+          <h3>{{ selectedMemberForBreakdown.fullName }}'s Expense &amp; Split Breakdown</h3>
+        </div>
+        <button class="close-btn" (click)="showSplitBreakdownModal = false">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Top 3 KPI Summary Cards -->
+        <div class="breakdown-kpi-grid mb-4">
+          <div class="breakdown-kpi-card">
+            <span class="kpi-label">TOTAL SPENT / PAID</span>
+            <span class="kpi-value">₹{{ selectedMemberForBreakdown.totalPaid | number:'1.2-2' }}</span>
+          </div>
+          <div class="breakdown-kpi-card">
+            <span class="kpi-label">FAIR SHARE / AVERAGE</span>
+            <span class="kpi-value">₹{{ selectedMemberForBreakdown.fairShare | number:'1.2-2' }}</span>
+          </div>
+          <div class="breakdown-kpi-card">
+            <span class="kpi-label">NET BALANCE</span>
+            <span
+              class="kpi-value"
+              [ngClass]="selectedMemberForBreakdown.netBalance > 0.01 ? 'text-green' : (selectedMemberForBreakdown.netBalance < -0.01 ? 'text-rose' : 'text-muted')"
+            >
+              {{ selectedMemberForBreakdown.netBalance > 0.01 ? '+₹' + (selectedMemberForBreakdown.netBalance | number:'1.2-2') : (selectedMemberForBreakdown.netBalance < -0.01 ? '-₹' + ((-selectedMemberForBreakdown.netBalance) | number:'1.2-2') : '₹0.00') }}
+            </span>
+            <span class="kpi-sub">
+              {{ selectedMemberForBreakdown.netBalance > 0.01 ? '(Gets Back)' : (selectedMemberForBreakdown.netBalance < -0.01 ? '(Owes)' : '(Settled)') }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Subgroup Explanation Callout -->
+        <div class="subgroup-info-banner mb-4">
+          <span class="material-symbols-outlined text-amber">lightbulb</span>
+          <span>
+            <strong>Detailed Subgroup Breakdown:</strong> Bills are grouped by exact participant combinations. The
+            <span class="highlighted-badge">highlighted column</span> shows {{ selectedMemberForBreakdown.fullName }}'s figures.
+          </span>
+        </div>
+
+        <!-- Subgroup Tables -->
+        <div class="subgroup-cards-stack" *ngIf="memberSubgroups.length > 0">
+          <div *ngFor="let sg of memberSubgroups" class="subgroup-card">
+            <div class="subgroup-card-header">
+              <div class="subgroup-title-wrap">
+                <span class="subgroup-letter-badge">{{ sg.letter }}</span>
+                <strong>{{ sg.title }}</strong>
+              </div>
+              <span class="text-muted font-sm">
+                {{ sg.billCount }} bill{{ sg.billCount === 1 ? '' : 's' }} &bull; Subtotal: <strong>₹{{ sg.subtotal | number:'1.2-2' }}</strong>
+              </span>
+            </div>
+
+            <div class="table-container border-0">
+              <table class="custom-table subgroup-table">
+                <thead>
+                  <tr>
+                    <th>Metric / Member</th>
+                    <th
+                      *ngFor="let m of sg.members"
+                      class="text-right"
+                      [class.highlighted-col]="m.userId === selectedMemberForBreakdown.userId"
+                    >
+                      {{ m.fullName }}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="font-semibold">Total Paid</td>
+                    <td
+                      *ngFor="let m of sg.members"
+                      class="text-right"
+                      [class.highlighted-col]="m.userId === selectedMemberForBreakdown.userId"
+                    >
+                      ₹{{ m.totalPaid | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="font-semibold">Fair Share (Average)</td>
+                    <td
+                      *ngFor="let m of sg.members"
+                      class="text-right"
+                      [class.highlighted-col]="m.userId === selectedMemberForBreakdown.userId"
+                    >
+                      ₹{{ m.fairShare | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="font-semibold">Net Balance</td>
+                    <td
+                      *ngFor="let m of sg.members"
+                      class="text-right font-bold"
+                      [class.highlighted-col]="m.userId === selectedMemberForBreakdown.userId"
+                      [ngClass]="m.netBalance > 0.01 ? 'text-green' : (m.netBalance < -0.01 ? 'text-rose' : 'text-muted')"
+                    >
+                      {{ m.netBalance > 0.01 ? '+₹' + (m.netBalance | number:'1.2-2') : (m.netBalance < -0.01 ? '-₹' + ((-m.netBalance) | number:'1.2-2') : 'Settled') }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="memberSubgroups.length === 0" class="empty-state py-4">
+          <p class="text-muted">No bills involving {{ selectedMemberForBreakdown.fullName }} in {{ showingPeriodLabel }}.</p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          *ngIf="hasSuggestedTransferForMember(selectedMemberForBreakdown.userId)"
+          type="button"
+          class="btn btn-success"
+          (click)="settleMemberFromBreakdown(selectedMemberForBreakdown.userId)"
+        >
+          <span class="material-symbols-outlined font-sm">handshake</span>
+          <span>Settle Up &amp; Clear Difference</span>
+        </button>
+        <button type="button" class="btn btn-outline" (click)="showSplitBreakdownModal = false">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- POPUP 4: CATEGORY DETAILS MODAL (ON CATEGORY CARD CLICK)              -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop" *ngIf="showCategoryDetailsModal && selectedCategoryForDetails" (click)="showCategoryDetailsModal = false">
+    <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">{{ modeLabel | uppercase }} &bull; CATEGORY DETAILS</span>
+          <h3>{{ selectedCategoryForDetails.name }}</h3>
+        </div>
+        <button class="close-btn" (click)="showCategoryDetailsModal = false">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="breakdown-kpi-grid mb-4">
+          <div class="breakdown-kpi-card">
+            <span class="kpi-label">TOTAL SPENT</span>
+            <span class="kpi-value">₹{{ selectedCategoryForDetails.totalAmount | number:'1.2-2' }}</span>
+          </div>
+          <div class="breakdown-kpi-card">
+            <span class="kpi-label">SHARE OF GROUP</span>
+            <span class="kpi-value">{{ selectedCategoryForDetails.percentage }}%</span>
+          </div>
+          <div class="breakdown-kpi-card">
+            <span class="kpi-label">TOTAL BILLS</span>
+            <span class="kpi-value">{{ selectedCategoryForDetails.billCount }}</span>
+          </div>
+        </div>
+
+        <h4 class="mb-3 font-semibold">Itemized Bills in {{ selectedCategoryForDetails.name }}</h4>
+        <div class="table-container border-0">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Purpose / Description</th>
+                <th>Paid By</th>
+                <th>Split With</th>
+                <th class="text-right">Total Bill (₹)</th>
+                <th class="text-right">Share / Person</th>
+                <th class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let bill of categoryDetailBills">
+                <td>{{ bill.date | date:'dd MMM yyyy' }}</td>
+                <td class="font-bold">{{ bill.title }}</td>
+                <td>{{ bill.payer?.full_name }}</td>
+                <td><span class="split-with-pill">{{ getSplitWithLabel(bill) }}</span></td>
+                <td class="text-right font-bold">₹{{ bill.amount | number:'1.2-2' }}</td>
+                <td class="text-right text-primary font-semibold">{{ getPerPersonDisplay(bill) }}</td>
+                <td class="text-center">
+                  <div class="table-action-btns">
+                    <button class="btn-icon-xs" (click)="showCategoryDetailsModal = false; openEditBillModal(bill)" title="Edit">
+                      <span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+                    </button>
+                    <button class="btn-icon-xs text-danger" (click)="deleteExpense(bill.id)" title="Delete">
+                      <span class="material-symbols-outlined" style="font-size: 16px;">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer modal-footer-wrap">
+        <button type="button" class="btn btn-outline-danger btn-sm" (click)="printStatement()">
+          <span class="material-symbols-outlined font-sm">picture_as_pdf</span>
+          <span>Export PDF</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="showCategoryDetailsModal = false">Close</button>
+        <button type="button" class="btn btn-outline btn-sm" (click)="filterTableBySelectedCategory()">
+          <span class="material-symbols-outlined font-sm">filter_alt</span>
+          <span>Filter in Table</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="enterBillForSelectedCategory()">
+          <span>+ Enter {{ selectedCategoryForDetails.name }} Bill</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- POPUP 5: RECORD SETTLEMENT MODAL (WITH SCREENSHOT PROOF)              -->
+  <!-- ===================================================================== -->
   <div class="modal-backdrop" *ngIf="showSettleModal" (click)="showSettleModal = false">
     <div class="modal-dialog" (click)="$event.stopPropagation()">
       <div class="modal-header">
@@ -342,6 +1091,48 @@
           <label class="form-label">Note / Reference (Optional)</label>
           <input type="text" class="form-input" placeholder="e.g. UPI Ref #123456" [(ngModel)]="settleProof" />
         </div>
+
+        <div class="form-group mb-0">
+          <label class="form-label">Payment Screenshot / Receipt (Optional)</label>
+          <div class="screenshot-upload-dropzone" *ngIf="!settleProofImage">
+            <input
+              type="file"
+              id="settleScreenshotFile"
+              class="hidden-file-input"
+              accept="image/*,.pdf"
+              (change)="onSettleScreenshotSelected($event)"
+            />
+            <label for="settleScreenshotFile" class="screenshot-drop-label">
+              <span class="material-symbols-outlined upload-icon">add_photo_alternate</span>
+              <span class="upload-title">Click to upload payment screenshot</span>
+              <span class="upload-hint">UPI confirmation, bank transfer receipt, etc. (JPG, PNG)</span>
+              <span class="upload-badge" *ngIf="isUploadingScreenshot">Uploading...</span>
+            </label>
+          </div>
+
+          <div class="screenshot-preview-card" *ngIf="settleProofImage">
+            <div class="screenshot-preview-thumb" (click)="viewProof(settleProofImage)" title="Click to view full screenshot">
+              <img [src]="settleProofImage" alt="Payment Screenshot" />
+              <div class="thumb-zoom-badge">
+                <span class="material-symbols-outlined">zoom_in</span>
+              </div>
+            </div>
+            <div class="screenshot-preview-meta">
+              <span class="screenshot-filename">{{ settleProofFilename || 'Payment_Screenshot.png' }}</span>
+              <span class="screenshot-status-pill">
+                <span class="material-symbols-outlined font-sm">verified</span> Attached as Reference
+              </span>
+            </div>
+            <button
+              type="button"
+              class="screenshot-remove-btn"
+              (click)="removeSettleScreenshot()"
+              title="Remove screenshot"
+            >
+              <span class="material-symbols-outlined">delete</span>
+            </button>
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="showSettleModal = false">Cancel</button>
@@ -352,82 +1143,18 @@
     </div>
   </div>
 
-  <!-- Modal: Add Group Expense -->
-  <div class="modal-backdrop" *ngIf="showAddExpenseModal" (click)="showAddExpenseModal = false">
-    <div class="modal-dialog" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3>Add Expense to {{ group.name }}</h3>
-        <button class="close-btn" (click)="showAddExpenseModal = false">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="alert-box alert-error" *ngIf="errorMessage">
-          <span>{{ errorMessage }}</span>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Expense Title *</label>
-          <input type="text" class="form-input" placeholder="e.g. Dinner at Beach Shack, Uber cab" [(ngModel)]="expenseTitle" />
-        </div>
-
-        <div class="form-row">
-          <div class="form-group flex-1">
-            <label class="form-label">Amount (₹) *</label>
-            <input type="number" class="form-input font-bold" placeholder="0.00" [(ngModel)]="expenseAmount" />
-          </div>
-
-          <div class="form-group flex-1">
-            <label class="form-label">Paid By</label>
-            <select class="form-select" [(ngModel)]="expensePayerId">
-              <option *ngFor="let m of group.members" [value]="m.user_id">{{ m.user.full_name }}</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group flex-1">
-            <label class="form-label">Category</label>
-            <select class="form-select" [(ngModel)]="expenseCategoryId">
-              <option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</option>
-            </select>
-          </div>
-
-          <div class="form-group flex-1">
-            <label class="form-label">Split Method</label>
-            <select class="form-select" [(ngModel)]="expenseSplitMethod">
-              <option value="EQUAL">Split Equally (All members)</option>
-              <option value="EXACT">Custom Exact Amounts</option>
-              <option value="PERCENT">By Percentages</option>
-              <option value="SHARES">By Shares</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Notes (Optional)</label>
-          <input type="text" class="form-input" placeholder="Additional details..." [(ngModel)]="expenseNotes" />
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="showAddExpenseModal = false">Cancel</button>
-        <button class="btn btn-primary" (click)="submitExpense()" [disabled]="isSaving || !expenseTitle.trim() || !expenseAmount">
-          {{ isSaving ? 'Saving...' : 'Add Expense' }}
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- Modal: Add Member -->
   <div class="modal-backdrop" *ngIf="showAddMemberModal" (click)="showAddMemberModal = false">
-    <div class="modal-dialog" (click)="$event.stopPropagation()">
+    <div class="modal-dialog modal-sm" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3>Add Member by User ID</h3>
         <button class="close-btn" (click)="showAddMemberModal = false">&times;</button>
       </div>
       <div class="modal-body">
         <p class="font-sm text-muted mb-4">
-          Enter the user ID of the person you'd like to add, or share the group invite code <strong>{{ group.invite_code }}</strong>.
+          Enter the user ID of the person you'd like to add, or share passkey <strong>{{ group.invite_code }}</strong>.
         </p>
-        <div class="form-group">
+        <div class="form-group mb-0">
           <label class="form-label">User ID</label>
           <input type="number" class="form-input" placeholder="e.g. 2, 3, 4" [(ngModel)]="addUserId" />
         </div>
@@ -435,6 +1162,19 @@
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="showAddMemberModal = false">Cancel</button>
         <button class="btn btn-primary" (click)="addMember()" [disabled]="!addUserId">Add Member</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Screenshot Proof Viewer -->
+  <div class="modal-backdrop" *ngIf="showProofViewer" (click)="showProofViewer = false">
+    <div class="modal-dialog proof-viewer-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="font-bold">Payment Proof Screenshot</h3>
+        <button class="close-btn" (click)="showProofViewer = false">&times;</button>
+      </div>
+      <div class="modal-body text-center p-4">
+        <img [src]="proofViewerUrl" alt="Payment Proof" class="proof-full-preview" />
       </div>
     </div>
   </div>

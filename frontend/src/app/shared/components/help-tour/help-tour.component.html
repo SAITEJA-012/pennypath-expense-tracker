@@ -1,0 +1,97 @@
+<div class="tour-overlay" *ngIf="tourService.isTourActive()">
+  <!-- Dim click shield -->
+  <div class="tour-backdrop" *ngIf="!spotlight().visible" (click)="tourService.completeTour()"></div>
+
+  <!-- Target Spotlight Cutout -->
+  <div
+    class="tour-spotlight"
+    *ngIf="spotlight().visible"
+    [style.top.px]="spotlight().top"
+    [style.left.px]="spotlight().left"
+    [style.width.px]="spotlight().width"
+    [style.height.px]="spotlight().height"
+  ></div>
+
+  <!-- Suggestion Popover Card -->
+  <div
+    class="tour-card"
+    [style.top.px]="cardTop()"
+    [style.left.px]="cardLeft()"
+    role="dialog"
+    aria-label="PennyPath Help Suggestion"
+  >
+    <div class="tour-card-top">
+      <div class="tour-badge-row">
+        <span class="tour-step-pill">
+          <span class="material-symbols-outlined">tips_and_updates</span>
+          <span>Help Suggestion • {{ tourService.currentStepIndex() + 1 }} of {{ tourService.steps.length }}</span>
+        </span>
+      </div>
+      <button
+        type="button"
+        class="tour-close-btn"
+        (click)="tourService.completeTour()"
+        title="Skip help suggestions"
+        aria-label="Close help tour"
+      >
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div class="tour-card-body">
+      <div class="tour-title-row">
+        <div class="tour-icon-box">
+          <span class="material-symbols-outlined">{{ currentStep.icon }}</span>
+        </div>
+        <h3>{{ currentStep.title }}</h3>
+      </div>
+
+      <p class="tour-desc">{{ currentStep.description }}</p>
+
+      <div class="tour-hint-box">
+        <span class="material-symbols-outlined">lightbulb</span>
+        <span>{{ currentStep.hint }}</span>
+      </div>
+    </div>
+
+    <div class="tour-card-footer">
+      <div class="tour-dots">
+        <button
+          type="button"
+          *ngFor="let s of tourService.steps; let i = index"
+          class="tour-dot"
+          [class.active]="i === tourService.currentStepIndex()"
+          (click)="tourService.goToStep(i)"
+          [title]="s.title"
+          [attr.aria-label]="'Step ' + (i + 1)"
+        ></button>
+      </div>
+
+      <div class="tour-actions">
+        <button
+          type="button"
+          class="tour-btn-ghost"
+          *ngIf="tourService.currentStepIndex() > 0"
+          (click)="tourService.prevStep()"
+        >
+          Back
+        </button>
+        <button
+          type="button"
+          class="tour-btn-ghost"
+          *ngIf="tourService.currentStepIndex() === 0"
+          (click)="tourService.completeTour()"
+        >
+          Skip
+        </button>
+        <button
+          type="button"
+          class="tour-btn-primary"
+          (click)="tourService.nextStep()"
+        >
+          {{ tourService.currentStepIndex() === tourService.steps.length - 1 ? 'Got It!' : 'Next' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

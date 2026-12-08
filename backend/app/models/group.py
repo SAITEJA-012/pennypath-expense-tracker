@@ -17,6 +17,8 @@ class Group(Base):
     name = Column(String(200), nullable=False)
     description = Column(Text, nullable=True)
     avatar_url = Column(String(500), nullable=True)
+    group_type = Column(String(30), default="ROOM")  # ROOM, TRIP, GENERAL
+    target_members = Column(Integer, default=3)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     invite_code = Column(String(64), unique=True, index=True, default=generate_invite_code)
     created_at = Column(DateTime(timezone=True), default=utc_now)

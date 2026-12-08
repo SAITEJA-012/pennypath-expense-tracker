@@ -1,15 +1,4 @@
 <div class="auth-page">
-  <!-- Theme Toggle in Corner -->
-  <button
-    class="auth-theme-toggle"
-    (click)="themeService.toggleTheme()"
-    [title]="themeService.currentTheme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
-  >
-    <span class="material-symbols-outlined">
-      {{ themeService.currentTheme() === 'dark' ? 'light_mode' : 'dark_mode' }}
-    </span>
-  </button>
-
   <div class="auth-card">
     <div class="auth-header">
       <div class="brand-logo-wrap">
@@ -17,13 +6,13 @@
           <div class="auth-emblem-wrap">
             <img
               src="assets/images/logo-icon.png"
-              alt="ExpenseMate Emblem"
+              alt="PennyPath Emblem"
               class="auth-emblem-img"
             />
           </div>
           <div class="auth-brand-text">
             <div class="auth-brand-title">
-              <span class="auth-brand-expense">Expense</span><span class="auth-brand-mate">Mate</span>
+              <span class="auth-brand-penny">Penny</span><span class="auth-brand-path">Path</span>
             </div>
             <span class="auth-brand-tagline">YOUR FINANCIAL PARTNER</span>
           </div>
@@ -80,13 +69,8 @@
         </div>
 
         <div class="form-group flex-1">
-          <label class="form-label">Currency</label>
-          <select class="form-select" [(ngModel)]="currencyCode" name="currencyCode">
-            <option value="INR">INR (₹)</option>
-            <option value="USD">USD ($)</option>
-            <option value="EUR">EUR (€)</option>
-            <option value="GBP">GBP (£)</option>
-          </select>
+          <label class="form-label">Currency (Top 20)</label>
+          <app-currency-select [(ngModel)]="currencyCode" name="currencyCode"></app-currency-select>
         </div>
       </div>
 
@@ -119,7 +103,11 @@
       <div class="form-group mb-4">
         <label class="checkbox-label">
           <input type="checkbox" [(ngModel)]="agreeTerms" name="agreeTerms" required />
-          <span>I agree to the <a href="#" class="auth-link">Terms & Conditions</a> and Privacy Policy</span>
+          <span>
+            I agree to the
+            <button type="button" class="terms-link-btn" (click)="openTermsModal($event)">Terms &amp; Conditions</button>
+            and Privacy Policy
+          </span>
         </label>
       </div>
 
@@ -137,6 +125,106 @@
 
   <!-- Right side bottom copyright -->
   <div class="auth-copyright">
-    <span>&copy; {{ currentYear }} ExpenseMate. All rights reserved.</span>
+    <span>&copy; {{ currentYear }} PennyPath. All rights reserved.</span>
+  </div>
+</div>
+
+<!-- Terms & Conditions Modal (Apple-inspired glass modal) -->
+<div class="terms-modal-overlay" *ngIf="showTermsModal" (click)="closeTermsModal()">
+  <div class="terms-modal-card" (click)="$event.stopPropagation()">
+    <!-- Modal Header -->
+    <div class="terms-modal-header">
+      <div class="terms-header-title-wrap">
+        <div class="terms-badge-icon">
+          <span class="material-symbols-outlined">verified_user</span>
+        </div>
+        <div>
+          <h3>Terms of Service &amp; Consent</h3>
+          <p class="terms-header-sub">Please review PennyPath's user consent and security policies</p>
+        </div>
+      </div>
+      <button type="button" class="terms-close-btn" (click)="closeTermsModal()" title="Close">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <!-- Modal Content Body -->
+    <div class="terms-modal-body">
+      <!-- Section 1: Email & OTP Consent -->
+      <div class="terms-section">
+        <div class="terms-section-header">
+          <span class="material-symbols-outlined terms-sec-icon">mark_email_read</span>
+          <h4>1. Consent to Receive Communications &amp; OTPs</h4>
+        </div>
+        <p>
+          By creating a PennyPath account, you grant explicit consent for PennyPath to send critical service emails to your registered email address (<strong>{{ email || 'your email' }}</strong>). These communications include:
+        </p>
+        <ul class="terms-bullet-list">
+          <li><strong>One-Time Passwords (OTPs)</strong> and multi-factor security verification codes.</li>
+          <li><strong>Password Reset &amp; Recovery links</strong> initiated by you.</li>
+          <li><strong>Security &amp; Account Alerts</strong> regarding unusual activity, new logins, or profile updates.</li>
+          <li><strong>Group &amp; Trip settlement notifications</strong> when invited by fellow members.</li>
+        </ul>
+        <div class="terms-callout">
+          <span class="material-symbols-outlined">info</span>
+          <span>PennyPath will never send unsolicited promotional spam, and we will never ask for your password via email.</span>
+        </div>
+      </div>
+
+      <!-- Section 2: Financial Transparency in Groups -->
+      <div class="terms-section">
+        <div class="terms-section-header">
+          <span class="material-symbols-outlined terms-sec-icon">groups</span>
+          <h4>2. Group &amp; Trip Expense Transparency</h4>
+        </div>
+        <p>
+          PennyPath is a collaborative financial tracking application. When you join or create a shared group or trip, all verified members of that group/trip will be able to view:
+        </p>
+        <ul class="terms-bullet-list">
+          <li>Expense entries, titles, merchants, split ratios, and receipt notes added to the group.</li>
+          <li>Calculated net balances and settlement payments between group members.</li>
+        </ul>
+        <p class="text-sm text-muted">
+          Your personal individual expenses recorded outside of shared groups remain completely private and visible solely to you.
+        </p>
+      </div>
+
+      <!-- Section 3: Data Protection & Privacy -->
+      <div class="terms-section">
+        <div class="terms-section-header">
+          <span class="material-symbols-outlined terms-sec-icon">lock</span>
+          <h4>3. Data Security &amp; Zero Monetization Policy</h4>
+        </div>
+        <p>
+          Your privacy is paramount. All sensitive credentials are encrypted using industry-standard hashing and secure transmission protocols. We promise:
+        </p>
+        <ul class="terms-bullet-list">
+          <li>We <strong>do not sell, rent, or trade</strong> your personal information or financial data to any advertisers or third-party brokers.</li>
+          <li>You retain full ownership of your data and can request deletion or export at any time.</li>
+        </ul>
+      </div>
+
+      <!-- Section 4: Responsible Account Usage -->
+      <div class="terms-section">
+        <div class="terms-section-header">
+          <span class="material-symbols-outlined terms-sec-icon">gavel</span>
+          <h4>4. User Conduct &amp; Account Responsibility</h4>
+        </div>
+        <p>
+          You agree to provide accurate information and safeguard your authentication credentials. Automated scraping, rate-limit abuse, or unauthorized exploitation of the PennyPath platform is strictly prohibited.
+        </p>
+      </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="terms-modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="closeTermsModal()">
+        Decline / Close
+      </button>
+      <button type="button" class="btn btn-primary" (click)="acceptTerms()">
+        <span class="material-symbols-outlined">check_circle</span>
+        <span>I Understand &amp; Accept Terms</span>
+      </button>
+    </div>
   </div>
 </div>

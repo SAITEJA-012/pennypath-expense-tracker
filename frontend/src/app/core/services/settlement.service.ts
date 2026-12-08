@@ -15,6 +15,12 @@ export class SettlementService {
     return this.http.post<Settlement>(this.apiUrl, payload);
   }
 
+  uploadProof(file: File): Observable<{ proof_image_url: string; filename: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<{ proof_image_url: string; filename: string }>(`${this.apiUrl}/upload-proof`, formData);
+  }
+
   updateStatus(id: number, status: 'COMPLETED' | 'PENDING' | 'REJECTED'): Observable<Settlement> {
     return this.http.patch<Settlement>(`${this.apiUrl}/${id}/status?new_status=${status}`, {});
   }

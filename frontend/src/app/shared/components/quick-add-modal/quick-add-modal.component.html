@@ -2,13 +2,37 @@
   <div class="modal-dialog" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title-area">
-        <span class="material-symbols-outlined header-icon">add_circle</span>
-        <h3>Add New Expense</h3>
+        <span class="material-symbols-outlined header-icon" [ngClass]="transactionType === 'IN' ? 'text-green' : 'text-primary'">
+          {{ transactionType === 'IN' ? 'arrow_downward' : 'add_circle' }}
+        </span>
+        <h3>{{ transactionType === 'IN' ? 'Record Cash In (Income)' : 'Record Cash Out (Expense)' }}</h3>
       </div>
       <button class="close-btn" (click)="close.emit()">&times;</button>
     </div>
 
     <div class="modal-body">
+      <!-- CashBook Mode Switcher: Cash Out (Red) vs Cash In (Green) -->
+      <div class="cashbook-type-toggle mb-4">
+        <button
+          type="button"
+          class="type-btn cash-out-btn"
+          [class.active]="transactionType === 'OUT'"
+          (click)="setTransactionType('OUT')"
+        >
+          <span class="material-symbols-outlined">arrow_upward</span>
+          <span>Cash Out (Expense)</span>
+        </button>
+        <button
+          type="button"
+          class="type-btn cash-in-btn"
+          [class.active]="transactionType === 'IN'"
+          (click)="setTransactionType('IN')"
+        >
+          <span class="material-symbols-outlined">arrow_downward</span>
+          <span>Cash In (Income)</span>
+        </button>
+      </div>
+
       <!-- Error Alert -->
       <div class="alert-box alert-error" *ngIf="errorMessage">
         <span class="material-symbols-outlined">error</span>
@@ -23,11 +47,11 @@
 
       <div class="form-row">
         <div class="form-group flex-2">
-          <label class="form-label">Expense Title *</label>
+          <label class="form-label">{{ transactionType === 'IN' ? 'Income Title / Source *' : 'Expense Title *' }}</label>
           <input
             type="text"
             class="form-input"
-            placeholder="e.g. Dinner with team, Groceries, Flight ticket"
+            [placeholder]="transactionType === 'IN' ? 'e.g. Salary, Client payment, Rental, Dividend' : 'e.g. Dinner with team, Groceries, Flight ticket'"
             [(ngModel)]="title"
             (blur)="onTitleOrMerchantChange()"
             required
@@ -53,7 +77,7 @@
         <div class="form-group flex-1">
           <label class="form-label">Category *</label>
           <select class="form-select" [(ngModel)]="categoryId">
-            <option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</option>
+            <option *ngFor="let c of categories" [ngValue]="c.id">{{ c.name }}</option>
           </select>
         </div>
 
@@ -63,88 +87,96 @@
         </div>
       </div>
 
-      <div class="form-row">
-        <div class="form-group flex-1">
-          <label class="form-label">Group (Optional)</label>
-          <select class="form-select" [(ngModel)]="groupId">
-            <option [ngValue]="null">Personal Expense (Private)</option>
-            <option *ngFor="let g of groups" [value]="g.id">{{ g.name }}</option>
+      <div class="form-group">
+        <label class="form-label">Group (Optional)</label>
+        <select class="form-select" [(ngModel)]="groupId" (ngModelChange)="onGroupChange()">
+          <option [ngValue]="null">Personal {{ transactionType === 'IN' ? 'Income' : 'Expense' }} (Private)</option>
+          <option *ngFor="let g of groups" [ngValue]="g.id">{{ g.name }}</option>
+        </select>
+      </div>
+
+      <div class="quick-split-panel mb-4" *ngIf="selectedGroup && transactionType === 'OUT'">
+        <div class="form-group mb-3">
+          <label class="form-label">Paid By</label>
+          <select class="form-select" [(ngModel)]="payerId">
+            <option *ngFor="let m of selectedGroup.members" [ngValue]="m.user_id">
+              {{ m.user.full_name }}{{ m.user_id === authService.currentUser()?.id ? ' (You)' : '' }}
+            </option>
           </select>
         </div>
 
-        <div class="form-group flex-1">
-          <label class="form-label">Trip (Optional)</label>
-          <select class="form-select" [(ngModel)]="tripId">
-            <option [ngValue]="null">None</option>
-            <option *ngFor="let t of trips" [value]="t.id">{{ t.name }}</option>
-          </select>
+        <div class="split-header-row mb-2">
+          <label class="form-label mb-0">Split Between ({{ selectedSplitMemberIds.length }} selected)</label>
+          <div class="split-quick-btns">
+            <button type="button" class="btn-mini-chip" (click)="selectAllGroupMembers()">Select All</button>
+            <button type="button" class="btn-mini-chip" (click)="selectOnlyMeMember()">Only Me</button>
+          </div>
         </div>
-      </div>
 
-      <div class="form-group" *ngIf="groupId || tripId">
-        <label class="form-label">Split Method</label>
-        <div class="split-pills">
-          <button
-            type="button"
-            class="pill-btn"
-            [class.active]="splitMethod === 'EQUAL'"
-            (click)="splitMethod = 'EQUAL'"
-          >
-            Equally
-          </button>
-          <button
-            type="button"
-            class="pill-btn"
-            [class.active]="splitMethod === 'EXACT'"
-            (click)="splitMethod = 'EXACT'"
-          >
-            Exact Amounts
-          </button>
-          <button
-            type="button"
-            class="pill-btn"
-            [class.active]="splitMethod === 'PERCENT'"
-            (click)="splitMethod = 'PERCENT'"
-          >
-            Percentages
-          </button>
-          <button
-            type="button"
-            class="pill-btn"
-            [class.active]="splitMethod === 'SHARES'"
-            (click)="splitMethod = 'SHARES'"
-          >
-            Shares / Weights
-          </button>
+        <div class="split-pills mb-3">
+          <button type="button" class="pill-btn" [class.active]="splitMethod === 'EQUAL'" (click)="setSplitMethod('EQUAL')">Equal</button>
+          <button type="button" class="pill-btn" [class.active]="splitMethod === 'EXACT'" (click)="setSplitMethod('EXACT')">Exact (₹)</button>
+          <button type="button" class="pill-btn" [class.active]="splitMethod === 'PERCENT'" (click)="setSplitMethod('PERCENT')">Percent (%)</button>
+          <button type="button" class="pill-btn" [class.active]="splitMethod === 'SHARES'" (click)="setSplitMethod('SHARES')">Shares</button>
+        </div>
+
+        <div class="quick-split-members">
+          <div *ngFor="let m of selectedGroup.members" class="quick-split-member">
+            <label class="quick-split-check">
+              <input type="checkbox" [checked]="isMemberSelected(m.user_id)" (change)="toggleSplitMember(m.user_id)" />
+              <span>{{ m.user.full_name }}</span>
+            </label>
+            <input
+              *ngIf="splitMethod !== 'EQUAL' && isMemberSelected(m.user_id)"
+              type="number"
+              class="form-input quick-split-input"
+              [(ngModel)]="customSplitValues[m.user_id]"
+              min="0"
+              step="0.01"
+            />
+          </div>
+        </div>
+
+        <div class="quick-split-banner mt-2">
+          <span>Split Between: {{ selectedSplitMemberIds.length }} member{{ selectedSplitMemberIds.length === 1 ? '' : 's' }}</span>
+          <strong *ngIf="splitMethod === 'EQUAL'">₹{{ perPersonPreview | number:'1.2-2' }} / person</strong>
+          <strong *ngIf="splitMethod === 'EXACT'">₹{{ customSplitSum | number:'1.2-2' }} / ₹{{ (amount || 0) | number:'1.2-2' }}</strong>
+          <strong *ngIf="splitMethod === 'PERCENT'">{{ customSplitSum | number:'1.1-1' }}% / 100%</strong>
+          <strong *ngIf="splitMethod === 'SHARES'">{{ customSplitSum | number:'1.0-2' }} total shares</strong>
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group flex-1">
-          <label class="form-label">Merchant / Store</label>
+          <label class="form-label">{{ transactionType === 'IN' ? 'Source / Payer (Optional)' : 'Merchant / Store (Optional)' }}</label>
           <input
             type="text"
             class="form-input"
-            placeholder="e.g. Starbucks, Amazon, Uber"
+            [placeholder]="transactionType === 'IN' ? 'e.g. Employer, Client, Bank' : 'e.g. Swiggy, Uber, Amazon'"
             [(ngModel)]="merchant"
             (blur)="onTitleOrMerchantChange()"
           />
         </div>
 
         <div class="form-group flex-1">
-          <label class="form-label">Receipt</label>
-          <input type="file" class="form-input file-input" (change)="onFileSelected($event)" accept="image/*,.pdf" />
-          <span class="upload-status" *ngIf="isUploading">Uploading...</span>
-          <span class="upload-success" *ngIf="receiptUrl">✓ Receipt attached</span>
+          <label class="form-label">Receipt Image (Optional)</label>
+          <input
+            type="file"
+            class="form-input file-input"
+            accept="image/*"
+            (change)="onFileSelected($event)"
+          />
+          <span class="upload-status" *ngIf="isUploading">Uploading image...</span>
+          <span class="upload-success" *ngIf="receiptUrl && !isUploading">Receipt attached ✓</span>
         </div>
       </div>
 
       <div class="form-group">
-        <label class="form-label">Notes (Optional)</label>
+        <label class="form-label">Notes &amp; Description (Optional)</label>
         <textarea
           class="form-textarea"
           rows="2"
-          placeholder="Add any extra notes or payment details..."
+          placeholder="Add any extra notes, transaction IDs, or payment details..."
           [(ngModel)]="notes"
         ></textarea>
       </div>
@@ -152,9 +184,17 @@
 
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" (click)="close.emit()">Cancel</button>
-      <button type="button" class="btn btn-primary" (click)="submitExpense()" [disabled]="isSaving || isUploading">
-        <span class="material-symbols-outlined" *ngIf="!isSaving">check</span>
-        <span>{{ isSaving ? 'Saving...' : 'Save Expense' }}</span>
+      <button
+        type="button"
+        class="btn"
+        [ngClass]="transactionType === 'IN' ? 'btn-cash-in' : 'btn-primary'"
+        (click)="submitExpense()"
+        [disabled]="isSaving || isUploading"
+      >
+        <span class="material-symbols-outlined" *ngIf="!isSaving">
+          {{ transactionType === 'IN' ? 'arrow_downward' : 'check' }}
+        </span>
+        <span>{{ isSaving ? 'Saving...' : (transactionType === 'IN' ? 'Record Cash In' : 'Save Expense') }}</span>
       </button>
     </div>
   </div>

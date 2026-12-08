@@ -29,6 +29,11 @@ export class SettlementsComponent implements OnInit {
   amount: number | null = null;
   paymentMethod = 'UPI (Google Pay / PhonePe / Paytm)';
   proofNote = '';
+  proofImage = '';
+  proofFilename = '';
+  isUploadingScreenshot = false;
+  showProofModal = false;
+  viewProofUrl = '';
   isSaving = false;
   errorMessage = '';
 
@@ -83,8 +88,39 @@ export class SettlementsComponent implements OnInit {
     this.populatePayees();
     this.amount = null;
     this.proofNote = '';
+    this.proofImage = '';
+    this.proofFilename = '';
     this.errorMessage = '';
     this.showModal = true;
+  }
+
+  onScreenshotSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      const file = input.files[0];
+      this.isUploadingScreenshot = true;
+      this.settlementService.uploadProof(file).subscribe({
+        next: res => {
+          this.proofImage = res.proof_image_url;
+          this.proofFilename = file.name;
+          this.isUploadingScreenshot = false;
+        },
+        error: err => {
+          this.isUploadingScreenshot = false;
+          alert(err.error?.detail || 'Failed to upload screenshot');
+        }
+      });
+    }
+  }
+
+  removeScreenshot() {
+    this.proofImage = '';
+    this.proofFilename = '';
+  }
+
+  viewProof(url: string) {
+    this.viewProofUrl = url;
+    this.showProofModal = true;
   }
 
   saveSettlement() {
@@ -102,11 +138,14 @@ export class SettlementsComponent implements OnInit {
       amount: this.amount,
       payment_method: this.paymentMethod,
       proof_note: this.proofNote.trim() || undefined,
+      proof_image_url: this.proofImage || undefined,
       status: 'COMPLETED'
     }).subscribe({
       next: () => {
         this.isSaving = false;
         this.showModal = false;
+        this.proofImage = '';
+        this.proofFilename = '';
         this.loadHistory();
       },
       error: err => {

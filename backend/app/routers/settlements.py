@@ -1,8 +1,11 @@
+import os
+import uuid
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, desc
+from app.config import settings
 from app.database import get_db
 from app.models.user import User
 from app.models.settlement import Settlement
@@ -12,6 +15,26 @@ from app.schemas.settlement import SettlementCreate, SettlementOut
 from app.services.auth import get_current_user
 
 router = APIRouter(prefix="/settlements", tags=["Settlements"])
+
+@router.post("/upload-proof")
+async def upload_settlement_proof(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user)
+):
+    allowed = {".jpg", ".jpeg", ".png", ".webp", ".pdf"}
+    ext = os.path.splitext(file.filename)[1].lower()
+    if ext not in allowed:
+        raise HTTPException(status_code=400, detail="Only JPG, PNG, WEBP and PDF files are supported")
+
+    filename = f"settle_{uuid.uuid4().hex}{ext}"
+    file_path = os.path.join(settings.UPLOAD_DIR, filename)
+
+    contents = await file.read()
+    with open(file_path, "wb") as f:
+        f.write(contents)
+
+    proof_image_url = f"/api/uploads/{filename}"
+    return {"proof_image_url": proof_image_url, "filename": filename}
 
 @router.post("", response_model=SettlementOut, status_code=status.HTTP_201_CREATED)
 def record_settlement(
@@ -27,6 +50,9 @@ def record_settlement(
     if data.payer_id == data.payee_id:
         raise HTTPException(status_code=400, detail="Cannot record settlement between the same user")
 
+    if current_user.id not in (data.payer_id, data.payee_id):
+        raise HTTPException(status_code=403, detail="You can only record settlements involving yourself")
+
     settlement = Settlement(
         group_id=data.group_id,
         trip_id=data.trip_id,
@@ -37,6 +63,7 @@ def record_settlement(
         status=data.status or "COMPLETED",
         payment_method=data.payment_method or "UPI / Cash / Transfer",
         proof_note=data.proof_note,
+        proof_image_url=data.proof_image_url,
         settled_at=datetime.now(timezone.utc)
     )
     db.add(settlement)
@@ -96,13 +123,13 @@ def get_settlement_history(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    query = db.query(Settlement)
+    query = db.query(Settlement).filter(
+        or_(Settlement.payer_id == current_user.id, Settlement.payee_id == current_user.id)
+    )
     if group_id:
         query = query.filter(Settlement.group_id == group_id)
     elif trip_id:
         query = query.filter(Settlement.trip_id == trip_id)
-    else:
-        query = query.filter(or_(Settlement.payer_id == current_user.id, Settlement.payee_id == current_user.id))
 
     settlements = query.order_by(desc(Settlement.settled_at), desc(Settlement.id)).all()
     return [SettlementOut.model_validate(s) for s in settlements]

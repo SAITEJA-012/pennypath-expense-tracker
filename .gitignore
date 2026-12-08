@@ -8,7 +8,7 @@ backend/venv/
 backend/.pytest_cache/
 *.db
 *.sqlite3
-test_expense_mate.db
+test_pennypath.db
 
 # Node & Angular
 frontend/node_modules/

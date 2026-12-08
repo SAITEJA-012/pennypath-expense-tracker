@@ -11,6 +11,7 @@ export interface Settlement {
   status: 'PENDING' | 'COMPLETED' | 'REJECTED';
   payment_method?: string;
   proof_note?: string;
+  proof_image_url?: string;
   settled_at: string;
   created_at: string;
   payer?: User;
@@ -52,5 +53,6 @@ export interface SettlementCreatePayload {
   currency?: string;
   payment_method?: string;
   proof_note?: string;
+  proof_image_url?: string;
   status?: string;
 }

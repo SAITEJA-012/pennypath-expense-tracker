@@ -1,6 +1,6 @@
-# ExpenseMate: Smart Expense Management Application
+# PennyPath: Smart Expense Management Application
 
-ExpenseMate is a modern full-stack web application designed for personal finance tracking and collaborative group/trip expense management. It features automated split calculation engines, debt settlement optimization (Min-Cash-Flow algorithm), and an offline-first AI natural language entry assistant.
+PennyPath is a modern full-stack web application designed for personal finance tracking and collaborative group/trip expense management. It features automated split calculation engines, debt settlement optimization (Min-Cash-Flow algorithm), and an offline-first AI natural language entry assistant.
 
 ---
 

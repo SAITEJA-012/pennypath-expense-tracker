@@ -33,4 +33,28 @@ export class NotificationService {
       tap(() => this.loadNotifications().subscribe())
     );
   }
+
+  deleteNotification(id: number): Observable<{ message: string }> {
+    // Optimistic update
+    this.notifications.update(items => items.filter(n => n.id !== id));
+    this.unreadCount.set(this.notifications().filter(i => !i.is_read).length);
+
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/${id}`).pipe(
+      tap({
+        error: () => this.loadNotifications().subscribe()
+      })
+    );
+  }
+
+  clearAll(): Observable<{ message: string }> {
+    // Optimistic update
+    this.notifications.set([]);
+    this.unreadCount.set(0);
+
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/clear-all`).pipe(
+      tap({
+        error: () => this.loadNotifications().subscribe()
+      })
+    );
+  }
 }

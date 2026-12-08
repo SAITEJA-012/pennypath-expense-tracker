@@ -18,6 +18,15 @@
         </div>
 
         <div class="banner-actions">
+          <button
+            class="btn btn-outline-danger"
+            (click)="deleteTrip()"
+            title="Delete this entire trip"
+            *ngIf="trip.created_by_id === authService.currentUser()?.id || trip.creator?.id === authService.currentUser()?.id"
+          >
+            <span class="material-symbols-outlined">delete</span>
+            <span>Delete Trip</span>
+          </button>
           <button class="btn btn-primary" (click)="showAddExpenseModal = true; errorMessage = ''">
             <span class="material-symbols-outlined">add</span>
             <span>Add Trip Expense</span>
@@ -158,6 +167,7 @@
               <th>Date</th>
               <th>Payer</th>
               <th class="text-right">Amount</th>
+              <th class="text-center">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -170,9 +180,18 @@
               <td>{{ e.date | date:'mediumDate' }}</td>
               <td><strong>{{ e.payer?.full_name }}</strong></td>
               <td class="text-right font-bold">₹{{ e.amount | number:'1.2-2' }}</td>
+              <td class="text-center">
+                <button
+                  class="btn-icon-sm text-danger"
+                  (click)="deleteExpense(e.id)"
+                  title="Delete Expense"
+                >
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </td>
             </tr>
             <tr *ngIf="expenses.length === 0">
-              <td colspan="5" class="text-center py-6 text-muted">No expenses logged for this trip yet.</td>
+              <td colspan="6" class="text-center py-6 text-muted">No expenses logged for this trip yet.</td>
             </tr>
           </tbody>
         </table>
@@ -188,7 +207,6 @@
           <thead>
             <tr>
               <th>Traveler</th>
-              <th>Username</th>
               <th>Email</th>
               <th>Joined Date</th>
             </tr>
@@ -196,7 +214,6 @@
           <tbody>
             <tr *ngFor="let p of trip.participants">
               <td><strong>{{ p.user.full_name }}</strong></td>
-              <td>&#64;{{ p.user.username }}</td>
               <td>{{ p.user.email }}</td>
               <td>{{ p.joined_at | date:'mediumDate' }}</td>
             </tr>

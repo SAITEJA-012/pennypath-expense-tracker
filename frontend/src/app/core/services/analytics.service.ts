@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { DashboardSummary } from '../models/analytics.model';
+import { DashboardSummary, ReportsResponse } from '../models/analytics.model';
 
 @Injectable({
   providedIn: 'root'
@@ -13,5 +13,24 @@ export class AnalyticsService {
 
   getDashboardSummary(): Observable<DashboardSummary> {
     return this.http.get<DashboardSummary>(`${this.apiUrl}/dashboard`);
+  }
+
+  getReports(filters: {
+    reportScope: 'INDIVIDUAL' | 'GROUP';
+    groupId?: number | null;
+    startDate?: string;
+    endDate?: string;
+  }): Observable<ReportsResponse> {
+    let params = new HttpParams().set('report_scope', filters.reportScope);
+    if (filters.reportScope === 'GROUP' && filters.groupId) {
+      params = params.set('group_id', filters.groupId);
+    }
+    if (filters.startDate) {
+      params = params.set('start_date', filters.startDate);
+    }
+    if (filters.endDate) {
+      params = params.set('end_date', filters.endDate);
+    }
+    return this.http.get<ReportsResponse>(`${this.apiUrl}/reports`, { params });
   }
 }

@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { CurrencySelectComponent } from '../../../shared/components/currency-select/currency-select.component';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, CurrencySelectComponent],
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.css']
 })
@@ -26,7 +27,25 @@ export class RegisterComponent {
   agreeTerms = false;
   isLoading = false;
   errorMessage = '';
+  showTermsModal = false;
   readonly currentYear = new Date().getFullYear();
+
+  openTermsModal(event?: Event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    this.showTermsModal = true;
+  }
+
+  closeTermsModal() {
+    this.showTermsModal = false;
+  }
+
+  acceptTerms() {
+    this.agreeTerms = true;
+    this.showTermsModal = false;
+  }
 
   register() {
     if (!this.fullName.trim() || !this.username.trim() || !this.email.trim() || !this.password) {
@@ -60,6 +79,9 @@ export class RegisterComponent {
       currency_code: this.currencyCode
     }).subscribe({
       next: () => {
+        try {
+          sessionStorage.setItem('pp_session_pwd', this.password);
+        } catch (_) {}
         this.isLoading = false;
         this.router.navigate(['/dashboard']);
       },
