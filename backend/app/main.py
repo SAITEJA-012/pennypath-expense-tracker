@@ -2,11 +2,11 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import text
-from app.config import settings
+from sqlalchemy import inspect, text
+from app.config import IS_VERCEL, settings
 from app.database import engine, Base, SessionLocal
 from app.models.expense import ExpenseCategory, Expense, ExpenseSplit
 from app.models.user import User
@@ -29,10 +29,13 @@ from app.routers import (
 )
 
 def ensure_schema_columns():
-    """Safely adds new Sharing columns to existing SQLite tables if missing."""
+    """Safely adds new Sharing columns to existing tables if missing."""
     try:
+        inspector = inspect(engine)
+        if not inspector.has_table("groups"):
+            return
+        cols = {col["name"] for col in inspector.get_columns("groups")}
         with engine.begin() as conn:
-            cols = [row[1] for row in conn.execute(text("PRAGMA table_info(groups)")).fetchall()]
             if "group_type" not in cols:
                 conn.execute(text("ALTER TABLE groups ADD COLUMN group_type VARCHAR(30) DEFAULT 'ROOM'"))
             if "target_members" not in cols:
@@ -258,13 +261,24 @@ def seed_demo_data():
         db.close()
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Startup: create tables, ensure columns, and seed default categories + demo data
+_db_initialized = False
+
+
+def ensure_db_initialized():
+    global _db_initialized
+    if _db_initialized:
+        return
     Base.metadata.create_all(bind=engine)
     ensure_schema_columns()
     seed_default_categories()
     seed_demo_data()
+    _db_initialized = True
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: create tables, ensure columns, and seed default categories + demo data
+    ensure_db_initialized()
     yield
     # Shutdown
 
@@ -283,6 +297,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def vercel_cold_start_init(request: Request, call_next):
+    if IS_VERCEL and not _db_initialized:
+        ensure_db_initialized()
+    return await call_next(request)
 
 # Mount static uploads
 uploads_dir = os.path.abspath(settings.UPLOAD_DIR)

@@ -1,13 +1,14 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { NotificationItem } from '../models/notification.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class NotificationService {
-  private readonly apiUrl = 'http://localhost:8000/api/notifications';
+  private readonly apiUrl = `${environment.apiUrl}/notifications`;
   readonly notifications = signal<NotificationItem[]>([]);
   readonly unreadCount = signal<number>(0);
 

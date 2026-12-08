@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { Trip, TripCreatePayload } from '../models/trip.model';
 import { GroupBalanceSummary } from '../models/settlement.model';
 
@@ -8,7 +9,7 @@ import { GroupBalanceSummary } from '../models/settlement.model';
   providedIn: 'root'
 })
 export class TripService {
-  private readonly apiUrl = 'http://localhost:8000/api/trips';
+  private readonly apiUrl = `${environment.apiUrl}/trips`;
 
   constructor(private http: HttpClient) {}
 
