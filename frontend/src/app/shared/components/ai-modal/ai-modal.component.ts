@@ -1,4 +1,4 @@
-import { Component, EventEmitter, OnInit, Output, inject } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AiService } from '../../../core/services/ai.service';
@@ -13,6 +13,7 @@ import { Group } from '../../../core/models/group.model';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './ai-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./ai-modal.component.css']
 })
 export class AiModalComponent implements OnInit {

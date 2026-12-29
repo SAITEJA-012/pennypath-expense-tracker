@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
@@ -11,6 +11,7 @@ import { CurrencySelectComponent } from '../../shared/components/currency-select
   standalone: true,
   imports: [CommonModule, FormsModule, CurrencySelectComponent],
   templateUrl: './profile.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./profile.component.css']
 })
 export class ProfileComponent implements OnInit {

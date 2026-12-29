@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -11,6 +11,7 @@ import { Group, GroupType } from '../../../core/models/group.model';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './group-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./group-list.component.css']
 })
 export class GroupListComponent implements OnInit {

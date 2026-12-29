@@ -18,7 +18,7 @@
           class="type-btn cash-out-btn"
           [class.active]="transactionType === 'OUT'"
           (click)="setTransactionType('OUT')"
-        >
+          >
           <span class="material-symbols-outlined">arrow_upward</span>
           <span>Cash Out (Expense)</span>
         </button>
@@ -27,23 +27,27 @@
           class="type-btn cash-in-btn"
           [class.active]="transactionType === 'IN'"
           (click)="setTransactionType('IN')"
-        >
+          >
           <span class="material-symbols-outlined">arrow_downward</span>
           <span>Cash In (Income)</span>
         </button>
       </div>
 
       <!-- Error Alert -->
-      <div class="alert-box alert-error" *ngIf="errorMessage">
-        <span class="material-symbols-outlined">error</span>
-        <span>{{ errorMessage }}</span>
-      </div>
+      @if (errorMessage) {
+        <div class="alert-box alert-error">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ errorMessage }}</span>
+        </div>
+      }
 
       <!-- Duplicate Alert -->
-      <div class="alert-box alert-warning" *ngIf="duplicateWarning">
-        <span class="material-symbols-outlined">warning</span>
-        <span>{{ duplicateWarning }}</span>
-      </div>
+      @if (duplicateWarning) {
+        <div class="alert-box alert-warning">
+          <span class="material-symbols-outlined">warning</span>
+          <span>{{ duplicateWarning }}</span>
+        </div>
+      }
 
       <div class="form-row">
         <div class="form-group flex-2">
@@ -55,7 +59,7 @@
             [(ngModel)]="title"
             (blur)="onTitleOrMerchantChange()"
             required
-          />
+            />
         </div>
 
         <div class="form-group flex-1">
@@ -69,7 +73,7 @@
             min="0.01"
             step="0.01"
             required
-          />
+            />
         </div>
       </div>
 
@@ -77,7 +81,9 @@
         <div class="form-group flex-1">
           <label class="form-label">Category *</label>
           <select class="form-select" [(ngModel)]="categoryId">
-            <option *ngFor="let c of categories" [ngValue]="c.id">{{ c.name }}</option>
+            @for (c of categories; track c) {
+              <option [ngValue]="c.id">{{ c.name }}</option>
+            }
           </select>
         </div>
 
@@ -91,60 +97,73 @@
         <label class="form-label">Group (Optional)</label>
         <select class="form-select" [(ngModel)]="groupId" (ngModelChange)="onGroupChange()">
           <option [ngValue]="null">Personal {{ transactionType === 'IN' ? 'Income' : 'Expense' }} (Private)</option>
-          <option *ngFor="let g of groups" [ngValue]="g.id">{{ g.name }}</option>
+          @for (g of groups; track g) {
+            <option [ngValue]="g.id">{{ g.name }}</option>
+          }
         </select>
       </div>
 
-      <div class="quick-split-panel mb-4" *ngIf="selectedGroup && transactionType === 'OUT'">
-        <div class="form-group mb-3">
-          <label class="form-label">Paid By</label>
-          <select class="form-select" [(ngModel)]="payerId">
-            <option *ngFor="let m of selectedGroup.members" [ngValue]="m.user_id">
-              {{ m.user.full_name }}{{ m.user_id === authService.currentUser()?.id ? ' (You)' : '' }}
-            </option>
-          </select>
-        </div>
-
-        <div class="split-header-row mb-2">
-          <label class="form-label mb-0">Split Between ({{ selectedSplitMemberIds.length }} selected)</label>
-          <div class="split-quick-btns">
-            <button type="button" class="btn-mini-chip" (click)="selectAllGroupMembers()">Select All</button>
-            <button type="button" class="btn-mini-chip" (click)="selectOnlyMeMember()">Only Me</button>
+      @if (selectedGroup && transactionType === 'OUT') {
+        <div class="quick-split-panel mb-4">
+          <div class="form-group mb-3">
+            <label class="form-label">Paid By</label>
+            <select class="form-select" [(ngModel)]="payerId">
+              @for (m of selectedGroup.members; track m) {
+                <option [ngValue]="m.user_id">
+                  {{ m.user.full_name }}{{ m.user_id === authService.currentUser()?.id ? ' (You)' : '' }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="split-header-row mb-2">
+            <label class="form-label mb-0">Split Between ({{ selectedSplitMemberIds.length }} selected)</label>
+            <div class="split-quick-btns">
+              <button type="button" class="btn-mini-chip" (click)="selectAllGroupMembers()">Select All</button>
+              <button type="button" class="btn-mini-chip" (click)="selectOnlyMeMember()">Only Me</button>
+            </div>
+          </div>
+          <div class="split-pills mb-3">
+            <button type="button" class="pill-btn" [class.active]="splitMethod === 'EQUAL'" (click)="setSplitMethod('EQUAL')">Equal</button>
+            <button type="button" class="pill-btn" [class.active]="splitMethod === 'EXACT'" (click)="setSplitMethod('EXACT')">Exact (₹)</button>
+            <button type="button" class="pill-btn" [class.active]="splitMethod === 'PERCENT'" (click)="setSplitMethod('PERCENT')">Percent (%)</button>
+            <button type="button" class="pill-btn" [class.active]="splitMethod === 'SHARES'" (click)="setSplitMethod('SHARES')">Shares</button>
+          </div>
+          <div class="quick-split-members">
+            @for (m of selectedGroup.members; track m) {
+              <div class="quick-split-member">
+                <label class="quick-split-check">
+                  <input type="checkbox" [checked]="isMemberSelected(m.user_id)" (change)="toggleSplitMember(m.user_id)" />
+                  <span>{{ m.user.full_name }}</span>
+                </label>
+                @if (splitMethod !== 'EQUAL' && isMemberSelected(m.user_id)) {
+                  <input
+                    type="number"
+                    class="form-input quick-split-input"
+                    [(ngModel)]="customSplitValues[m.user_id]"
+                    min="0"
+                    step="0.01"
+                    />
+                }
+              </div>
+            }
+          </div>
+          <div class="quick-split-banner mt-2">
+            <span>Split Between: {{ selectedSplitMemberIds.length }} member{{ selectedSplitMemberIds.length === 1 ? '' : 's' }}</span>
+            @if (splitMethod === 'EQUAL') {
+              <strong>₹{{ perPersonPreview | number:'1.2-2' }} / person</strong>
+            }
+            @if (splitMethod === 'EXACT') {
+              <strong>₹{{ customSplitSum | number:'1.2-2' }} / ₹{{ (amount || 0) | number:'1.2-2' }}</strong>
+            }
+            @if (splitMethod === 'PERCENT') {
+              <strong>{{ customSplitSum | number:'1.1-1' }}% / 100%</strong>
+            }
+            @if (splitMethod === 'SHARES') {
+              <strong>{{ customSplitSum | number:'1.0-2' }} total shares</strong>
+            }
           </div>
         </div>
-
-        <div class="split-pills mb-3">
-          <button type="button" class="pill-btn" [class.active]="splitMethod === 'EQUAL'" (click)="setSplitMethod('EQUAL')">Equal</button>
-          <button type="button" class="pill-btn" [class.active]="splitMethod === 'EXACT'" (click)="setSplitMethod('EXACT')">Exact (₹)</button>
-          <button type="button" class="pill-btn" [class.active]="splitMethod === 'PERCENT'" (click)="setSplitMethod('PERCENT')">Percent (%)</button>
-          <button type="button" class="pill-btn" [class.active]="splitMethod === 'SHARES'" (click)="setSplitMethod('SHARES')">Shares</button>
-        </div>
-
-        <div class="quick-split-members">
-          <div *ngFor="let m of selectedGroup.members" class="quick-split-member">
-            <label class="quick-split-check">
-              <input type="checkbox" [checked]="isMemberSelected(m.user_id)" (change)="toggleSplitMember(m.user_id)" />
-              <span>{{ m.user.full_name }}</span>
-            </label>
-            <input
-              *ngIf="splitMethod !== 'EQUAL' && isMemberSelected(m.user_id)"
-              type="number"
-              class="form-input quick-split-input"
-              [(ngModel)]="customSplitValues[m.user_id]"
-              min="0"
-              step="0.01"
-            />
-          </div>
-        </div>
-
-        <div class="quick-split-banner mt-2">
-          <span>Split Between: {{ selectedSplitMemberIds.length }} member{{ selectedSplitMemberIds.length === 1 ? '' : 's' }}</span>
-          <strong *ngIf="splitMethod === 'EQUAL'">₹{{ perPersonPreview | number:'1.2-2' }} / person</strong>
-          <strong *ngIf="splitMethod === 'EXACT'">₹{{ customSplitSum | number:'1.2-2' }} / ₹{{ (amount || 0) | number:'1.2-2' }}</strong>
-          <strong *ngIf="splitMethod === 'PERCENT'">{{ customSplitSum | number:'1.1-1' }}% / 100%</strong>
-          <strong *ngIf="splitMethod === 'SHARES'">{{ customSplitSum | number:'1.0-2' }} total shares</strong>
-        </div>
-      </div>
+      }
 
       <div class="form-row">
         <div class="form-group flex-1">
@@ -155,7 +174,7 @@
             [placeholder]="transactionType === 'IN' ? 'e.g. Employer, Client, Bank' : 'e.g. Swiggy, Uber, Amazon'"
             [(ngModel)]="merchant"
             (blur)="onTitleOrMerchantChange()"
-          />
+            />
         </div>
 
         <div class="form-group flex-1">
@@ -165,9 +184,13 @@
             class="form-input file-input"
             accept="image/*"
             (change)="onFileSelected($event)"
-          />
-          <span class="upload-status" *ngIf="isUploading">Uploading image...</span>
-          <span class="upload-success" *ngIf="receiptUrl && !isUploading">Receipt attached ✓</span>
+            />
+          @if (isUploading) {
+            <span class="upload-status">Uploading image...</span>
+          }
+          @if (receiptUrl && !isUploading) {
+            <span class="upload-success">Receipt attached ✓</span>
+          }
         </div>
       </div>
 
@@ -190,10 +213,12 @@
         [ngClass]="transactionType === 'IN' ? 'btn-cash-in' : 'btn-primary'"
         (click)="submitExpense()"
         [disabled]="isSaving || isUploading"
-      >
-        <span class="material-symbols-outlined" *ngIf="!isSaving">
-          {{ transactionType === 'IN' ? 'arrow_downward' : 'check' }}
-        </span>
+        >
+        @if (!isSaving) {
+          <span class="material-symbols-outlined">
+            {{ transactionType === 'IN' ? 'arrow_downward' : 'check' }}
+          </span>
+        }
         <span>{{ isSaving ? 'Saving...' : (transactionType === 'IN' ? 'Record Cash In' : 'Save Expense') }}</span>
       </button>
     </div>

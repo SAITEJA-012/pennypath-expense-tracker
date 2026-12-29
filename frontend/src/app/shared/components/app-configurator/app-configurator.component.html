@@ -1,9 +1,10 @@
 <!-- Floating Configurator Backdrop (Optional on Mobile) -->
-<div
-  class="configurator-backdrop"
-  *ngIf="themeService.isConfiguratorOpen()"
-  (click)="close()"
-></div>
+@if (themeService.isConfiguratorOpen()) {
+  <div
+    class="configurator-backdrop"
+    (click)="close()"
+  ></div>
+}
 
 <!-- Configurator Popover Panel -->
 <div class="configurator-panel" [class.open]="themeService.isConfiguratorOpen()">
@@ -22,19 +23,22 @@
     <div class="config-section">
       <div class="config-label">Primary Colors</div>
       <div class="color-swatches-grid">
-        <button
-          type="button"
-          *ngFor="let c of primaryColors"
-          class="color-swatch-btn"
-          [class.active]="themeService.primaryColor() === c.key"
-          [style.backgroundColor]="c.hex"
-          [style.color]="c.hex"
-          [title]="c.name"
-          (click)="selectPrimary(c)"
-          aria-label="Select primary color {{ c.name }}"
-        >
-          <span class="swatch-inner-dot" *ngIf="themeService.primaryColor() === c.key"></span>
-        </button>
+        @for (c of primaryColors; track c) {
+          <button
+            type="button"
+            class="color-swatch-btn"
+            [class.active]="themeService.primaryColor() === c.key"
+            [style.backgroundColor]="c.hex"
+            [style.color]="c.hex"
+            [title]="c.name"
+            (click)="selectPrimary(c)"
+            aria-label="Select primary color {{ c.name }}"
+            >
+            @if (themeService.primaryColor() === c.key) {
+              <span class="swatch-inner-dot"></span>
+            }
+          </button>
+        }
       </div>
     </div>
 
@@ -42,18 +46,21 @@
     <div class="config-section">
       <div class="config-label">Surface Colors</div>
       <div class="surface-swatches-row">
-        <button
-          type="button"
-          *ngFor="let s of surfaceColors"
-          class="surface-swatch-btn"
-          [class.active]="themeService.surface() === s.key"
-          [style.backgroundColor]="s.sampleColor"
-          [title]="s.name"
-          (click)="selectSurface(s)"
-          aria-label="Select surface color {{ s.name }}"
-        >
-          <span class="swatch-inner-dot" *ngIf="themeService.surface() === s.key"></span>
-        </button>
+        @for (s of surfaceColors; track s) {
+          <button
+            type="button"
+            class="surface-swatch-btn"
+            [class.active]="themeService.surface() === s.key"
+            [style.backgroundColor]="s.sampleColor"
+            [title]="s.name"
+            (click)="selectSurface(s)"
+            aria-label="Select surface color {{ s.name }}"
+            >
+            @if (themeService.surface() === s.key) {
+              <span class="swatch-inner-dot"></span>
+            }
+          </button>
+        }
       </div>
     </div>
 
@@ -61,15 +68,16 @@
     <div class="config-section">
       <div class="config-label">Preset</div>
       <div class="preset-segmented-group">
-        <button
-          type="button"
-          *ngFor="let p of presets"
-          class="preset-pill-btn"
-          [class.active]="themeService.preset() === p"
-          (click)="selectPreset(p)"
-        >
-          {{ p | titlecase }}
-        </button>
+        @for (p of presets; track p) {
+          <button
+            type="button"
+            class="preset-pill-btn"
+            [class.active]="themeService.preset() === p"
+            (click)="selectPreset(p)"
+            >
+            {{ p | titlecase }}
+          </button>
+        }
       </div>
     </div>
 
@@ -84,10 +92,14 @@
         role="switch"
         [attr.aria-checked]="themeService.ripple()"
         title="Toggle Ripple Effect"
-      >
+        >
         <span class="switch-handle">
-          <span class="material-symbols-outlined switch-icon" *ngIf="themeService.ripple()">check</span>
-          <span class="material-symbols-outlined switch-icon" *ngIf="!themeService.ripple()">close</span>
+          @if (themeService.ripple()) {
+            <span class="material-symbols-outlined switch-icon">check</span>
+          }
+          @if (!themeService.ripple()) {
+            <span class="material-symbols-outlined switch-icon">close</span>
+          }
         </span>
       </button>
     </div>

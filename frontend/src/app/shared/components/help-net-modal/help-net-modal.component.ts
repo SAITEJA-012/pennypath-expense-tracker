@@ -1,5 +1,5 @@
-import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
 import { HelpTourService } from '../../../core/services/help-tour.service';
@@ -137,8 +137,9 @@ const HELP_NET_SECTIONS: DocSection[] = [
 @Component({
   selector: 'app-help-net-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './help-net-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./help-net-modal.component.css']
 })
 export class HelpNetModalComponent {

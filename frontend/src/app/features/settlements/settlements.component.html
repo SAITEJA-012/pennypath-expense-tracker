@@ -12,195 +12,214 @@
     </div>
   </div>
 
-  <div *ngIf="isLoading" class="loading-state">
-    <div class="spinner"></div>
-    <p>Loading settlement history...</p>
-  </div>
-
-  <div *ngIf="!isLoading" class="card">
-    <div class="card-header">
-      <h3>Confirmed Settlements & Transfers</h3>
-      <span class="badge badge-green">{{ settlements.length }} Transactions</span>
+  @if (isLoading) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading settlement history...</p>
     </div>
-    <div class="card-body p-0">
-      <table class="custom-table">
-        <thead>
-          <tr>
-            <th>From (Payer)</th>
-            <th></th>
-            <th>To (Payee)</th>
-            <th>Group / Scope</th>
-            <th>Method & Note</th>
-            <th>Date Settled</th>
-            <th class="text-right">Amount</th>
-            <th class="text-center">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let s of settlements">
-            <td>
-              <span class="font-bold" [class.text-primary]="s.payer_id === authService.currentUser()?.id">
-                {{ s.payer?.full_name || 'User ' + s.payer_id }}
-                {{ s.payer_id === authService.currentUser()?.id ? ' (You)' : '' }}
-              </span>
-            </td>
-            <td class="text-center">
-              <span class="material-symbols-outlined text-muted">arrow_forward</span>
-            </td>
-            <td>
-              <span class="font-bold" [class.text-primary]="s.payee_id === authService.currentUser()?.id">
-                {{ s.payee?.full_name || 'User ' + s.payee_id }}
-                {{ s.payee_id === authService.currentUser()?.id ? ' (You)' : '' }}
-              </span>
-            </td>
-            <td>
-              <span class="badge badge-gray">{{ s.group_id ? 'Group' : 'Direct' }}</span>
-            </td>
-            <td>
-              <div class="method-info">
-                <span class="font-sm">{{ s.payment_method || 'UPI / Cash' }}</span>
-                <span class="font-sm text-muted italic" *ngIf="s.proof_note">{{ s.proof_note }}</span>
-                <button
-                  *ngIf="s.proof_image_url"
-                  type="button"
-                  class="btn-proof-view"
-                  (click)="viewProof(s.proof_image_url)"
-                  title="View Payment Proof Screenshot"
-                >
-                  <span class="material-symbols-outlined font-sm">receipt_long</span>
-                  <span>View Screenshot</span>
-                </button>
-              </div>
-            </td>
-            <td>{{ s.settled_at | date:'mediumDate' }}</td>
-            <td class="text-right font-bold text-lg text-green">
-              ₹{{ s.amount | number:'1.2-2' }}
-            </td>
-            <td class="text-center">
-              <span class="badge badge-green">✓ {{ s.status }}</span>
-            </td>
-          </tr>
+  }
 
-          <tr *ngIf="settlements.length === 0">
-            <td colspan="8" class="text-center py-6 text-muted">
-              No settlements recorded yet. Use the "Record Settlement" button to log payments between friends!
-            </td>
-          </tr>
-        </tbody>
-      </table>
+  @if (!isLoading) {
+    <div class="card">
+      <div class="card-header">
+        <h3>Confirmed Settlements & Transfers</h3>
+        <span class="badge badge-green">{{ settlements.length }} Transactions</span>
+      </div>
+      <div class="card-body p-0">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>From (Payer)</th>
+              <th></th>
+              <th>To (Payee)</th>
+              <th>Group / Scope</th>
+              <th>Method & Note</th>
+              <th>Date Settled</th>
+              <th class="text-right">Amount</th>
+              <th class="text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of settlements; track s) {
+              <tr>
+                <td>
+                  <span class="font-bold" [class.text-primary]="s.payer_id === authService.currentUser()?.id">
+                    {{ s.payer?.full_name || 'User ' + s.payer_id }}
+                    {{ s.payer_id === authService.currentUser()?.id ? ' (You)' : '' }}
+                  </span>
+                </td>
+                <td class="text-center">
+                  <span class="material-symbols-outlined text-muted">arrow_forward</span>
+                </td>
+                <td>
+                  <span class="font-bold" [class.text-primary]="s.payee_id === authService.currentUser()?.id">
+                    {{ s.payee?.full_name || 'User ' + s.payee_id }}
+                    {{ s.payee_id === authService.currentUser()?.id ? ' (You)' : '' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge badge-gray">{{ s.group_id ? 'Group' : 'Direct' }}</span>
+                </td>
+                <td>
+                  <div class="method-info">
+                    <span class="font-sm">{{ s.payment_method || 'UPI / Cash' }}</span>
+                    @if (s.proof_note) {
+                      <span class="font-sm text-muted italic">{{ s.proof_note }}</span>
+                    }
+                    @if (s.proof_image_url) {
+                      <button
+                        type="button"
+                        class="btn-proof-view"
+                        (click)="viewProof(s.proof_image_url)"
+                        title="View Payment Proof Screenshot"
+                        >
+                        <span class="material-symbols-outlined font-sm">receipt_long</span>
+                        <span>View Screenshot</span>
+                      </button>
+                    }
+                  </div>
+                </td>
+                <td>{{ s.settled_at | date:'mediumDate' }}</td>
+                <td class="text-right font-bold text-lg text-green">
+                  ₹{{ s.amount | number:'1.2-2' }}
+                </td>
+                <td class="text-center">
+                  <span class="badge badge-green">✓ {{ s.status }}</span>
+                </td>
+              </tr>
+            }
+            @if (settlements.length === 0) {
+              <tr>
+                <td colspan="8" class="text-center py-6 text-muted">
+                  No settlements recorded yet. Use the "Record Settlement" button to log payments between friends!
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
+  }
 
   <!-- Record Settlement Modal -->
-  <div class="modal-backdrop" *ngIf="showModal" (click)="showModal = false">
-    <div class="modal-dialog" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3>Record a Settlement Payment</h3>
-        <button class="close-btn" (click)="showModal = false">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="alert-box alert-error" *ngIf="errorMessage">
-          <span>{{ errorMessage }}</span>
+  @if (showModal) {
+    <div class="modal-backdrop" (click)="showModal = false">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Record a Settlement Payment</h3>
+          <button class="close-btn" (click)="showModal = false">&times;</button>
         </div>
-
-        <div class="form-group">
-          <label class="form-label">Related Group (Optional)</label>
-          <select class="form-select" [(ngModel)]="selectedGroupId" (change)="onGroupChange()">
-            <option [ngValue]="null">Direct / Any Group</option>
-            <option *ngFor="let g of groups" [value]="g.id">{{ g.name }}</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Recipient (Paid To) *</label>
-          <select class="form-select" [(ngModel)]="payeeId">
-            <option *ngFor="let p of availablePayees" [value]="p.id">{{ p.name }}</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Amount Paid (₹) *</label>
-          <input type="number" class="form-input font-bold" placeholder="0.00" [(ngModel)]="amount" min="1" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Payment Channel</label>
-          <select class="form-select" [(ngModel)]="paymentMethod">
-            <option value="UPI (Google Pay, PhonePe, Paytm)">UPI (Google Pay, PhonePe, Paytm)</option>
-            <option value="Cash in Hand">Cash in Hand</option>
-            <option value="Bank Account Transfer">Bank Account Transfer</option>
-            <option value="Credit / Debit Card">Credit / Debit Card</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Reference / Note (Optional)</label>
-          <input type="text" class="form-input" placeholder="e.g. Transaction ID, UPI Ref" [(ngModel)]="proofNote" />
-        </div>
-
-        <!-- Payment Screenshot Upload -->
-        <div class="form-group">
-          <label class="form-label">Payment Screenshot / Receipt (Optional)</label>
-          <div class="screenshot-upload-dropzone" *ngIf="!proofImage">
-            <input
-              type="file"
-              id="settlementProofFile"
-              class="hidden-file-input"
-              accept="image/*,.pdf"
-              (change)="onScreenshotSelected($event)"
-            />
-            <label for="settlementProofFile" class="screenshot-drop-label">
-              <span class="material-symbols-outlined upload-icon">add_photo_alternate</span>
-              <span class="upload-title">Click to upload payment screenshot</span>
-              <span class="upload-hint">UPI confirmation, bank transfer receipt, etc. (JPG, PNG)</span>
-              <span class="upload-badge" *ngIf="isUploadingScreenshot">Uploading...</span>
-            </label>
+        <div class="modal-body">
+          @if (errorMessage) {
+            <div class="alert-box alert-error">
+              <span>{{ errorMessage }}</span>
+            </div>
+          }
+          <div class="form-group">
+            <label class="form-label">Related Group (Optional)</label>
+            <select class="form-select" [(ngModel)]="selectedGroupId" (change)="onGroupChange()">
+              <option [ngValue]="null">Direct / Any Group</option>
+              @for (g of groups; track g) {
+                <option [value]="g.id">{{ g.name }}</option>
+              }
+            </select>
           </div>
-
-          <!-- Screenshot Preview Card -->
-          <div class="screenshot-preview-card" *ngIf="proofImage">
-            <div class="screenshot-preview-thumb" (click)="viewProof(proofImage)" title="Click to view full screenshot">
-              <img [src]="proofImage" alt="Payment Screenshot" />
-              <div class="thumb-zoom-badge">
-                <span class="material-symbols-outlined">zoom_in</span>
+          <div class="form-group">
+            <label class="form-label">Recipient (Paid To) *</label>
+            <select class="form-select" [(ngModel)]="payeeId">
+              @for (p of availablePayees; track p) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Amount Paid (₹) *</label>
+            <input type="number" class="form-input font-bold" placeholder="0.00" [(ngModel)]="amount" min="1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payment Channel</label>
+            <select class="form-select" [(ngModel)]="paymentMethod">
+              <option value="UPI (Google Pay, PhonePe, Paytm)">UPI (Google Pay, PhonePe, Paytm)</option>
+              <option value="Cash in Hand">Cash in Hand</option>
+              <option value="Bank Account Transfer">Bank Account Transfer</option>
+              <option value="Credit / Debit Card">Credit / Debit Card</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reference / Note (Optional)</label>
+            <input type="text" class="form-input" placeholder="e.g. Transaction ID, UPI Ref" [(ngModel)]="proofNote" />
+          </div>
+          <!-- Payment Screenshot Upload -->
+          <div class="form-group">
+            <label class="form-label">Payment Screenshot / Receipt (Optional)</label>
+            @if (!proofImage) {
+              <div class="screenshot-upload-dropzone">
+                <input
+                  type="file"
+                  id="settlementProofFile"
+                  class="hidden-file-input"
+                  accept="image/*,.pdf"
+                  (change)="onScreenshotSelected($event)"
+                  />
+                <label for="settlementProofFile" class="screenshot-drop-label">
+                  <span class="material-symbols-outlined upload-icon">add_photo_alternate</span>
+                  <span class="upload-title">Click to upload payment screenshot</span>
+                  <span class="upload-hint">UPI confirmation, bank transfer receipt, etc. (JPG, PNG)</span>
+                  @if (isUploadingScreenshot) {
+                    <span class="upload-badge">Uploading...</span>
+                  }
+                </label>
               </div>
-            </div>
-            <div class="screenshot-preview-meta">
-              <span class="screenshot-filename">{{ proofFilename || 'Payment_Screenshot.png' }}</span>
-              <span class="screenshot-status-pill">
-                <span class="material-symbols-outlined font-sm">verified</span> Attached as Reference
-              </span>
-            </div>
-            <button
-              type="button"
-              class="screenshot-remove-btn"
-              (click)="removeScreenshot()"
-              title="Remove screenshot"
-            >
-              <span class="material-symbols-outlined">delete</span>
-            </button>
+            }
+            <!-- Screenshot Preview Card -->
+            @if (proofImage) {
+              <div class="screenshot-preview-card">
+                <div class="screenshot-preview-thumb" (click)="viewProof(proofImage)" title="Click to view full screenshot">
+                  <img [src]="proofImage" alt="Payment Screenshot" />
+                  <div class="thumb-zoom-badge">
+                    <span class="material-symbols-outlined">zoom_in</span>
+                  </div>
+                </div>
+                <div class="screenshot-preview-meta">
+                  <span class="screenshot-filename">{{ proofFilename || 'Payment_Screenshot.png' }}</span>
+                  <span class="screenshot-status-pill">
+                    <span class="material-symbols-outlined font-sm">verified</span> Attached as Reference
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="screenshot-remove-btn"
+                  (click)="removeScreenshot()"
+                  title="Remove screenshot"
+                  >
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            }
           </div>
         </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="showModal = false">Cancel</button>
-        <button class="btn btn-success" (click)="saveSettlement()" [disabled]="isSaving || !amount">
-          {{ isSaving ? 'Saving...' : 'Record Payment' }}
-        </button>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="showModal = false">Cancel</button>
+          <button class="btn btn-success" (click)="saveSettlement()" [disabled]="isSaving || !amount">
+            {{ isSaving ? 'Saving...' : 'Record Payment' }}
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  }
 
   <!-- Screenshot Proof Viewer Modal -->
-  <div class="modal-backdrop" *ngIf="showProofModal" (click)="showProofModal = false">
-    <div class="modal-dialog proof-viewer-dialog" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3 class="font-bold">Payment Proof Screenshot</h3>
-        <button class="close-btn" (click)="showProofModal = false">&times;</button>
-      </div>
-      <div class="modal-body text-center p-4">
-        <img [src]="viewProofUrl" alt="Payment Proof" class="proof-full-preview" />
+  @if (showProofModal) {
+    <div class="modal-backdrop" (click)="showProofModal = false">
+      <div class="modal-dialog proof-viewer-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3 class="font-bold">Payment Proof Screenshot</h3>
+          <button class="close-btn" (click)="showProofModal = false">&times;</button>
+        </div>
+        <div class="modal-body text-center p-4">
+          <img [src]="viewProofUrl" alt="Payment Proof" class="proof-full-preview" />
+        </div>
       </div>
     </div>
-  </div>
+  }
 </div>

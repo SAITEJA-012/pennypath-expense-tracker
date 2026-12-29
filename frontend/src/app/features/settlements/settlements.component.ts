@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SettlementService } from '../../core/services/settlement.service';
@@ -12,6 +12,7 @@ import { Group } from '../../core/models/group.model';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './settlements.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./settlements.component.css']
 })
 export class SettlementsComponent implements OnInit {

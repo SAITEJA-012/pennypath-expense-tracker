@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ExpenseService } from '../../../core/services/expense.service';
@@ -13,6 +13,7 @@ import { Group } from '../../../core/models/group.model';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './quick-add-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./quick-add-modal.component.css']
 })
 export class QuickAddModalComponent implements OnInit {

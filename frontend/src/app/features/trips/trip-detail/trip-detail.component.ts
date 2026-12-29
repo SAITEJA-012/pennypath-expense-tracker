@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -15,6 +15,7 @@ import { GroupBalanceSummary, SuggestedTransfer } from '../../../core/models/set
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './trip-detail.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./trip-detail.component.css']
 })
 export class TripDetailComponent implements OnInit {

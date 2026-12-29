@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -55,6 +55,7 @@ export interface SubgroupBreakdown {
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './group-detail.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./group-detail.component.css']
 })
 export class GroupDetailComponent implements OnInit {

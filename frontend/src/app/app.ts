@@ -1,5 +1,5 @@
-import { Component, inject, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, effect, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { InactivityService } from './core/services/inactivity.service';
@@ -18,7 +18,6 @@ import { HelpNetModalComponent } from './shared/components/help-net-modal/help-n
   selector: 'app-root',
   standalone: true,
   imports: [
-    CommonModule,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -30,8 +29,9 @@ import { HelpNetModalComponent } from './shared/components/help-net-modal/help-n
     AppConfiguratorComponent,
     HelpTourComponent,
     HelpNetModalComponent
-  ],
+],
   templateUrl: './app.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app.css'
 })
 export class App {

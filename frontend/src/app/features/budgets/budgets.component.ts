@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BudgetService } from '../../core/services/budget.service';
@@ -14,6 +14,7 @@ import { SpendingInsightsResponse } from '../../core/models/ai.model';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './budgets.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./budgets.component.css']
 })
 export class BudgetsComponent implements OnInit {

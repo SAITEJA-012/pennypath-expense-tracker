@@ -13,12 +13,16 @@
         <h3>Personal Details</h3>
       </div>
       <div class="card-body">
-        <div class="alert-box alert-error" *ngIf="errorMessage">
-          <span>{{ errorMessage }}</span>
-        </div>
-        <div class="alert-box alert-success" *ngIf="successMessage">
-          <span>{{ successMessage }}</span>
-        </div>
+        @if (errorMessage) {
+          <div class="alert-box alert-error">
+            <span>{{ errorMessage }}</span>
+          </div>
+        }
+        @if (successMessage) {
+          <div class="alert-box alert-success">
+            <span>{{ successMessage }}</span>
+          </div>
+        }
 
         <form (ngSubmit)="saveProfile()">
           <div class="form-group">
@@ -41,7 +45,7 @@
             class="btn btn-outline btn-sm mb-4"
             (click)="themeService.openConfigurator()"
             title="Open PrimeNG Theme Configurator"
-          >
+            >
             <span class="material-symbols-outlined text-primary">palette</span>
             <span>Customize Primary Colors, Surfaces & Presets</span>
           </button>
@@ -59,14 +63,14 @@
                 placeholder="••••••••"
                 [(ngModel)]="newPassword"
                 name="newPassword"
-              />
+                />
               <button
                 type="button"
                 class="password-toggle-btn"
                 (click)="showNewPassword = !showNewPassword"
                 [title]="showNewPassword ? 'Hide password' : 'View password'"
                 tabindex="-1"
-              >
+                >
                 <span class="material-symbols-outlined">{{ showNewPassword ? 'visibility_off' : 'visibility' }}</span>
               </button>
             </div>
@@ -81,14 +85,14 @@
                 placeholder="••••••••"
                 [(ngModel)]="confirmPassword"
                 name="confirmPassword"
-              />
+                />
               <button
                 type="button"
                 class="password-toggle-btn"
                 (click)="showConfirmPassword = !showConfirmPassword"
                 [title]="showConfirmPassword ? 'Hide password' : 'View password'"
                 tabindex="-1"
-              >
+                >
                 <span class="material-symbols-outlined">{{ showConfirmPassword ? 'visibility_off' : 'visibility' }}</span>
               </button>
             </div>
@@ -102,65 +106,64 @@
     </div>
 
     <!-- Account Overview Card -->
-    <div class="card" *ngIf="authService.currentUser() as user">
-      <div class="card-header">
-        <h3>Account Overview</h3>
-      </div>
-      <div class="card-body">
-        <div class="profile-hero">
-          <div class="profile-avatar-lg">
-            {{ user.full_name[0] }}
-          </div>
-          <div>
-            <h3>{{ user.full_name }}</h3>
-            <span class="text-muted">{{ user.email }}</span>
-          </div>
+    @if (authService.currentUser(); as user) {
+      <div class="card">
+        <div class="card-header">
+          <h3>Account Overview</h3>
         </div>
-
-        <div class="account-details-list mt-4">
-          <div class="detail-item">
-            <span class="text-muted">User ID:</span>
-            <strong>#{{ user.id }}</strong>
-          </div>
-          <div class="detail-item">
-            <span class="text-muted">Username:</span>
-            <strong>{{ user.username }}</strong>
-          </div>
-          <div class="detail-item">
-            <span class="text-muted">Email:</span>
-            <strong>{{ user.email }}</strong>
-          </div>
-          <div class="detail-item">
-            <span class="text-muted">Password:</span>
-            <div class="pwd-view-badge">
-              <span class="pwd-view-text font-mono">{{ showAccountPassword ? sessionPassword : '••••••••••••' }}</span>
-              <button
-                type="button"
-                class="pwd-toggle-inline-btn"
-                (click)="toggleAccountPassword()"
-                [title]="showAccountPassword ? 'Hide password' : 'View password'"
-              >
-                <span class="material-symbols-outlined">{{ showAccountPassword ? 'visibility_off' : 'visibility' }}</span>
-              </button>
+        <div class="card-body">
+          <div class="profile-hero">
+            <div class="profile-avatar-lg">
+              {{ user.full_name[0] }}
+            </div>
+            <div>
+              <h3>{{ user.full_name }}</h3>
+              <span class="text-muted">{{ user.email }}</span>
             </div>
           </div>
-          <div class="detail-item">
-            <span class="text-muted">Account Status:</span>
-            <span class="badge badge-green">Active</span>
+          <div class="account-details-list mt-4">
+            <div class="detail-item">
+              <span class="text-muted">User ID:</span>
+              <strong>#{{ user.id }}</strong>
+            </div>
+            <div class="detail-item">
+              <span class="text-muted">Username:</span>
+              <strong>{{ user.username }}</strong>
+            </div>
+            <div class="detail-item">
+              <span class="text-muted">Email:</span>
+              <strong>{{ user.email }}</strong>
+            </div>
+            <div class="detail-item">
+              <span class="text-muted">Password:</span>
+              <div class="pwd-view-badge">
+                <span class="pwd-view-text font-mono">{{ showAccountPassword ? sessionPassword : '••••••••••••' }}</span>
+                <button
+                  type="button"
+                  class="pwd-toggle-inline-btn"
+                  (click)="toggleAccountPassword()"
+                  [title]="showAccountPassword ? 'Hide password' : 'View password'"
+                  >
+                  <span class="material-symbols-outlined">{{ showAccountPassword ? 'visibility_off' : 'visibility' }}</span>
+                </button>
+              </div>
+            </div>
+            <div class="detail-item">
+              <span class="text-muted">Account Status:</span>
+              <span class="badge badge-green">Active</span>
+            </div>
+            <div class="detail-item">
+              <span class="text-muted">Member Since:</span>
+              <span>{{ user.created_at | date:'mediumDate' }}</span>
+            </div>
           </div>
-          <div class="detail-item">
-            <span class="text-muted">Member Since:</span>
-            <span>{{ user.created_at | date:'mediumDate' }}</span>
-          </div>
+          <div class="divider my-4"></div>
+          <button class="btn btn-danger btn-block" (click)="logout()">
+            <span class="material-symbols-outlined">logout</span>
+            <span>Sign Out</span>
+          </button>
         </div>
-
-        <div class="divider my-4"></div>
-
-        <button class="btn btn-danger btn-block" (click)="logout()">
-          <span class="material-symbols-outlined">logout</span>
-          <span>Sign Out</span>
-        </button>
       </div>
-    </div>
+    }
   </div>
 </div>

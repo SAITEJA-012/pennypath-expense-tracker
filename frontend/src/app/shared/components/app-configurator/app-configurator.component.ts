@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   ThemeService,
@@ -15,6 +15,7 @@ import {
   standalone: true,
   imports: [CommonModule],
   templateUrl: './app-configurator.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./app-configurator.component.css']
 })
 export class AppConfiguratorComponent {

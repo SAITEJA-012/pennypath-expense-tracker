@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, ElementRef, inject, effect } from '@angular/core';
+import { Component, OnInit, ViewChild, ElementRef, inject, effect, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Chart } from 'chart.js/auto';
@@ -13,6 +13,7 @@ import { Group } from '../../core/models/group.model';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './analytics.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./analytics.component.css']
 })
 export class AnalyticsComponent implements OnInit {

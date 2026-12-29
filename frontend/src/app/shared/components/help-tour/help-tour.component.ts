@@ -1,5 +1,5 @@
-import { Component, OnDestroy, effect, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+
 import { HelpTourService, TourStep } from '../../../core/services/help-tour.service';
 
 interface SpotlightRect {
@@ -13,8 +13,9 @@ interface SpotlightRect {
 @Component({
   selector: 'app-help-tour',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './help-tour.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./help-tour.component.css']
 })
 export class HelpTourComponent implements OnDestroy {

@@ -1,4 +1,12 @@
 /* ==========================================================================
+   Tailwind CSS v4 (Theme + Utilities Only)
+   Preflight is intentionally omitted so existing UI styles remain identical.
+   ========================================================================== */
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* ==========================================================================
    PennyPath - Clean, Modern Minimalist Fintech Design System
    Inspired by Linear, Stripe & PrimeNG Aura
    ========================================================================== */

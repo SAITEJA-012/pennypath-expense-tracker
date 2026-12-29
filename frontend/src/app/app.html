@@ -1,91 +1,98 @@
 <!-- Logged-in full layout (For PennyPath Finance Suite: Dashboard, Expenses, Budgets, etc.) -->
-<div class="app-layout" [class.sidebar-collapsed]="sidebarService.collapsed()" *ngIf="authService.isAuthenticated()">
-  <app-sidebar></app-sidebar>
-
-  <!-- Mobile Backdrop Overlay (Dark blur when slide-out drawer is open) -->
-  <div
-    class="mobile-sidebar-backdrop"
-    *ngIf="sidebarService.mobileOpen()"
-    (click)="sidebarService.closeMobile()"
-  ></div>
-
-  <div class="main-content-wrapper">
-    <app-navbar
-      (openAddExpense)="showQuickAddModal = true"
-      (openAiEntry)="showAiModal = true"
-      (openReceiptScanner)="showReceiptScannerModal = true"
-    ></app-navbar>
-
-    <main class="page-content">
-      <router-outlet></router-outlet>
-    </main>
-
-    <!-- Global Footer with Right-Side Copyright -->
-    <footer class="app-global-footer">
-      <div class="footer-left">
-        <span class="footer-brand">PennyPath</span>
-        <span class="footer-dot">•</span>
-        <span class="footer-tagline">Your Financial Partner</span>
-      </div>
-      <div class="footer-right">
-        <span>&copy; {{ currentYear }} PennyPath. All rights reserved.</span>
-      </div>
-    </footer>
-
-    <!-- Mobile Bottom Navigation Bar (Visible only on mobile devices <= 768px) -->
-    <nav class="mobile-bottom-nav">
-      <a routerLink="/dashboard" routerLinkActive="active" class="bottom-nav-item">
-        <span class="material-symbols-outlined">dashboard</span>
-        <span>Home</span>
-      </a>
-      <a routerLink="/expenses" routerLinkActive="active" class="bottom-nav-item">
-        <span class="material-symbols-outlined">receipt_long</span>
-        <span>Expenses</span>
-      </a>
-      <button class="bottom-nav-add-btn" (click)="showReceiptScannerModal = true" title="Scan Receipt / Bill">
-        <span class="material-symbols-outlined">document_scanner</span>
-      </button>
-      <a routerLink="/groups" routerLinkActive="active" class="bottom-nav-item">
-        <span class="material-symbols-outlined">groups</span>
-        <span>Sharing</span>
-      </a>
-      <button class="bottom-nav-item" (click)="sidebarService.toggleMobile()" title="Open full menu">
-        <span class="material-symbols-outlined">menu</span>
-        <span>Menu</span>
-      </button>
-    </nav>
+@if (authService.isAuthenticated()) {
+  <div class="app-layout" [class.sidebar-collapsed]="sidebarService.collapsed()">
+    <app-sidebar></app-sidebar>
+    <!-- Mobile Backdrop Overlay (Dark blur when slide-out drawer is open) -->
+    @if (sidebarService.mobileOpen()) {
+      <div
+        class="mobile-sidebar-backdrop"
+        (click)="sidebarService.closeMobile()"
+      ></div>
+    }
+    <div class="main-content-wrapper">
+      <app-navbar
+        (openAddExpense)="showQuickAddModal = true"
+        (openAiEntry)="showAiModal = true"
+        (openReceiptScanner)="showReceiptScannerModal = true"
+      ></app-navbar>
+      <main class="page-content">
+        <router-outlet></router-outlet>
+      </main>
+      <!-- Global Footer with Right-Side Copyright -->
+      <footer class="app-global-footer">
+        <div class="footer-left">
+          <span class="footer-brand">PennyPath</span>
+          <span class="footer-dot">•</span>
+          <span class="footer-tagline">Your Financial Partner</span>
+        </div>
+        <div class="footer-right">
+          <span>&copy; {{ currentYear }} PennyPath. All rights reserved.</span>
+        </div>
+      </footer>
+      <!-- Mobile Bottom Navigation Bar (Visible only on mobile devices <= 768px) -->
+      <nav class="mobile-bottom-nav">
+        <a routerLink="/dashboard" routerLinkActive="active" class="bottom-nav-item">
+          <span class="material-symbols-outlined">dashboard</span>
+          <span>Home</span>
+        </a>
+        <a routerLink="/expenses" routerLinkActive="active" class="bottom-nav-item">
+          <span class="material-symbols-outlined">receipt_long</span>
+          <span>Expenses</span>
+        </a>
+        <button class="bottom-nav-add-btn" (click)="showReceiptScannerModal = true" title="Scan Receipt / Bill">
+          <span class="material-symbols-outlined">document_scanner</span>
+        </button>
+        <a routerLink="/groups" routerLinkActive="active" class="bottom-nav-item">
+          <span class="material-symbols-outlined">groups</span>
+          <span>Sharing</span>
+        </a>
+        <button class="bottom-nav-item" (click)="sidebarService.toggleMobile()" title="Open full menu">
+          <span class="material-symbols-outlined">menu</span>
+          <span>Menu</span>
+        </button>
+      </nav>
+    </div>
   </div>
-</div>
+}
 
 <!-- Logged-out layout (Login, Register, Forgot Password) -->
-<div *ngIf="!authService.isAuthenticated()">
-  <router-outlet></router-outlet>
-</div>
+@if (!authService.isAuthenticated()) {
+  <div>
+    <router-outlet></router-outlet>
+  </div>
+}
 
 <!-- Global App Configurator Popover Component -->
 <app-configurator></app-configurator>
 
 <!-- Help Net Application Documentation & First-Time Guided Tour -->
-<app-help-net-modal *ngIf="authService.isAuthenticated()"></app-help-net-modal>
-<app-help-tour *ngIf="authService.isAuthenticated()"></app-help-tour>
+@if (authService.isAuthenticated()) {
+  <app-help-net-modal></app-help-net-modal>
+}
+@if (authService.isAuthenticated()) {
+  <app-help-tour></app-help-tour>
+}
 
 <!-- Global Quick Add Expense Modal -->
-<app-quick-add-modal
-  *ngIf="showQuickAddModal"
-  (close)="showQuickAddModal = false"
-  (expenseCreated)="onExpenseCreated()"
-></app-quick-add-modal>
+@if (showQuickAddModal) {
+  <app-quick-add-modal
+    (close)="showQuickAddModal = false"
+    (expenseCreated)="onExpenseCreated()"
+  ></app-quick-add-modal>
+}
 
 <!-- Global AI Magic Entry Modal -->
-<app-ai-modal
-  *ngIf="showAiModal"
-  (close)="showAiModal = false"
-  (expenseCreated)="onExpenseCreated()"
-></app-ai-modal>
+@if (showAiModal) {
+  <app-ai-modal
+    (close)="showAiModal = false"
+    (expenseCreated)="onExpenseCreated()"
+  ></app-ai-modal>
+}
 
 <!-- Global Smart Receipt Scanner Modal -->
-<app-receipt-scanner-modal
-  *ngIf="showReceiptScannerModal"
-  (close)="showReceiptScannerModal = false"
-  (expenseCreated)="onExpenseCreated()"
-></app-receipt-scanner-modal>
+@if (showReceiptScannerModal) {
+  <app-receipt-scanner-modal
+    (close)="showReceiptScannerModal = false"
+    (expenseCreated)="onExpenseCreated()"
+  ></app-receipt-scanner-modal>
+}

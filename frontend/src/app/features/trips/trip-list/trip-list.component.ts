@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -12,6 +12,7 @@ import { Group } from '../../../core/models/group.model';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './trip-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./trip-list.component.css']
 })
 export class TripListComponent implements OnInit {

@@ -4,18 +4,20 @@ import {
   HostListener,
   Input,
   forwardRef,
-  inject
+  inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CurrencyOption, TOP_20_CURRENCIES } from '../../../core/constants/currencies';
 
 @Component({
   selector: 'app-currency-select',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './currency-select.component.html',
   styleUrls: ['./currency-select.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,

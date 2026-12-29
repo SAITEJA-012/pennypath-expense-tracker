@@ -5,7 +5,7 @@
     class="mobile-menu-btn"
     (click)="sidebarService.toggleMobile()"
     title="Open Navigation Menu"
-  >
+    >
     <span class="material-symbols-outlined">menu</span>
   </button>
 
@@ -20,64 +20,74 @@
       (input)="onSearchInput($event)"
       (focus)="onSearchFocus()"
       (keyup.enter)="onSearchEnter()"
-    />
-    <button *ngIf="searchQuery" class="search-clear-btn" (click)="searchQuery = ''; showSearchResults = false">
-      <span class="material-symbols-outlined">close</span>
-    </button>
+      />
+    @if (searchQuery) {
+      <button class="search-clear-btn" (click)="searchQuery = ''; showSearchResults = false">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    }
 
     <!-- Live Search Results Dropdown -->
-    <div class="search-dropdown" *ngIf="showSearchResults">
-      <!-- Matching Groups -->
-      <div class="search-section" *ngIf="matchingGroups.length > 0">
-        <div class="search-section-title">
-          <span class="material-symbols-outlined">diversity_3</span>
-          <span>GROUPS ({{ matchingGroups.length }})</span>
-        </div>
-        <div
-          *ngFor="let g of matchingGroups"
-          class="search-result-item"
-          (click)="selectGroup(g)"
-        >
-          <div class="search-item-avatar bg-primary-light">
-            <span class="material-symbols-outlined">diversity_3</span>
+    @if (showSearchResults) {
+      <div class="search-dropdown">
+        <!-- Matching Groups -->
+        @if (matchingGroups.length > 0) {
+          <div class="search-section">
+            <div class="search-section-title">
+              <span class="material-symbols-outlined">diversity_3</span>
+              <span>GROUPS ({{ matchingGroups.length }})</span>
+            </div>
+            @for (g of matchingGroups; track g) {
+              <div
+                class="search-result-item"
+                (click)="selectGroup(g)"
+                >
+                <div class="search-item-avatar bg-primary-light">
+                  <span class="material-symbols-outlined">diversity_3</span>
+                </div>
+                <div class="search-item-info">
+                  <span class="search-item-title">{{ g.name }}</span>
+                  <span class="search-item-sub">{{ g.members.length }} members • Code: {{ g.invite_code }}</span>
+                </div>
+                <span class="badge badge-teal">Group</span>
+              </div>
+            }
           </div>
-          <div class="search-item-info">
-            <span class="search-item-title">{{ g.name }}</span>
-            <span class="search-item-sub">{{ g.members.length }} members • Code: {{ g.invite_code }}</span>
+        }
+        <!-- Matching Expenses -->
+        @if (matchingExpenses.length > 0) {
+          <div class="search-section">
+            <div class="search-section-title">
+              <span class="material-symbols-outlined">receipt_long</span>
+              <span>EXPENSES ({{ matchingExpenses.length }})</span>
+            </div>
+            @for (e of matchingExpenses; track e) {
+              <div
+                class="search-result-item"
+                (click)="selectExpense(e)"
+                >
+                <div class="search-item-avatar bg-amber-light">
+                  <span class="material-symbols-outlined">receipt</span>
+                </div>
+                <div class="search-item-info">
+                  <span class="search-item-title">{{ e.title }}</span>
+                  <span class="search-item-sub">{{ e.merchant ? (e.merchant + ' • ') : '' }}{{ e.category?.name || 'Expense' }}</span>
+                </div>
+                <span class="search-amount">₹{{ e.amount | number:'1.2-2' }}</span>
+              </div>
+            }
           </div>
-          <span class="badge badge-teal">Group</span>
-        </div>
+        }
+        <!-- Empty State -->
+        @if (totalSearchResults === 0) {
+          <div class="search-empty">
+            <span class="material-symbols-outlined">search_off</span>
+            <p>No results found for "<strong>{{ searchQuery }}</strong>"</p>
+            <span class="text-xs text-muted">Try searching by group name, trip destination, or expense title</span>
+          </div>
+        }
       </div>
-
-      <!-- Matching Expenses -->
-      <div class="search-section" *ngIf="matchingExpenses.length > 0">
-        <div class="search-section-title">
-          <span class="material-symbols-outlined">receipt_long</span>
-          <span>EXPENSES ({{ matchingExpenses.length }})</span>
-        </div>
-        <div
-          *ngFor="let e of matchingExpenses"
-          class="search-result-item"
-          (click)="selectExpense(e)"
-        >
-          <div class="search-item-avatar bg-amber-light">
-            <span class="material-symbols-outlined">receipt</span>
-          </div>
-          <div class="search-item-info">
-            <span class="search-item-title">{{ e.title }}</span>
-            <span class="search-item-sub">{{ e.merchant ? (e.merchant + ' • ') : '' }}{{ e.category?.name || 'Expense' }}</span>
-          </div>
-          <span class="search-amount">₹{{ e.amount | number:'1.2-2' }}</span>
-        </div>
-      </div>
-
-      <!-- Empty State -->
-      <div class="search-empty" *ngIf="totalSearchResults === 0">
-        <span class="material-symbols-outlined">search_off</span>
-        <p>No results found for "<strong>{{ searchQuery }}</strong>"</p>
-        <span class="text-xs text-muted">Try searching by group name, trip destination, or expense title</span>
-      </div>
-    </div>
+    }
   </div>
 
   <!-- Actions -->
@@ -109,7 +119,7 @@
       (click)="themeService.toggleConfigurator()"
       title="Customize Theme & Colors"
       aria-label="Theme Configurator"
-    >
+      >
       <span class="material-symbols-outlined">palette</span>
     </button>
 
@@ -121,7 +131,7 @@
       (click)="helpTourService.toggleHelpNet()"
       title="Help Net — Complete App Guide & Documentation"
       aria-label="Help Net Documentation"
-    >
+      >
       <span class="material-symbols-outlined">help</span>
       <span class="help-net-label">Help Net</span>
     </button>
@@ -130,78 +140,90 @@
     <div class="notification-wrapper">
       <button class="btn-icon icon-btn" (click)="toggleNotifications($event)" title="Notifications">
         <span class="material-symbols-outlined">notifications</span>
-        <span class="notif-badge" *ngIf="notificationService.unreadCount() > 0">
-          {{ notificationService.unreadCount() }}
-        </span>
+        @if (notificationService.unreadCount() > 0) {
+          <span class="notif-badge">
+            {{ notificationService.unreadCount() }}
+          </span>
+        }
       </button>
 
       <!-- Dropdown menu -->
-      <div class="notif-dropdown" *ngIf="showNotifications">
-        <div class="notif-header">
-          <div class="notif-header-title">
-            <h4>Notifications</h4>
-            <span class="notif-count-pill" *ngIf="notificationService.notifications().length > 0">
-              {{ notificationService.notifications().length }}
-            </span>
-          </div>
-          <div class="notif-header-actions" *ngIf="notificationService.notifications().length > 0">
-            <button
-              type="button"
-              class="notif-action-btn"
-              (click)="markAllRead()"
-              *ngIf="notificationService.unreadCount() > 0"
-              title="Mark all as read"
-            >
-              Mark all read
-            </button>
-            <button
-              type="button"
-              class="notif-action-btn danger"
-              (click)="clearAllNotifications($event)"
-              title="Clear all notifications"
-            >
-              Clear all
-            </button>
-          </div>
-        </div>
-
-        <div class="notif-list">
-          <div
-            *ngFor="let n of notificationService.notifications()"
-            class="notif-item"
-            [class.unread]="!n.is_read"
-            (click)="onNotificationClick(n)"
-          >
-            <div class="notif-icon-circle">
-              <span class="material-symbols-outlined">
-                {{ n.type === 'EXPENSE' ? 'receipt' : n.type === 'SETTLEMENT' ? 'payments' : 'info' }}
-              </span>
+      @if (showNotifications) {
+        <div class="notif-dropdown">
+          <div class="notif-header">
+            <div class="notif-header-title">
+              <h4>Notifications</h4>
+              @if (notificationService.notifications().length > 0) {
+                <span class="notif-count-pill">
+                  {{ notificationService.notifications().length }}
+                </span>
+              }
             </div>
-            <div class="notif-content">
-              <div class="notif-title-row">
-                <span class="notif-title">{{ n.title }}</span>
-                <span class="notif-unread-dot" *ngIf="!n.is_read" title="Unread"></span>
+            @if (notificationService.notifications().length > 0) {
+              <div class="notif-header-actions">
+                @if (notificationService.unreadCount() > 0) {
+                  <button
+                    type="button"
+                    class="notif-action-btn"
+                    (click)="markAllRead()"
+                    title="Mark all as read"
+                    >
+                    Mark all read
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="notif-action-btn danger"
+                  (click)="clearAllNotifications($event)"
+                  title="Clear all notifications"
+                  >
+                  Clear all
+                </button>
               </div>
-              <p class="notif-msg">{{ n.message }}</p>
-              <span class="notif-time">{{ n.created_at | date:'short' }}</span>
-            </div>
-            <button
-              type="button"
-              class="notif-item-delete-btn"
-              (click)="deleteNotification($event, n.id)"
-              title="Delete notification"
-              aria-label="Delete"
-            >
-              <span class="material-symbols-outlined">delete</span>
-            </button>
+            }
           </div>
-
-          <div *ngIf="notificationService.notifications().length === 0" class="notif-empty">
-            <span class="material-symbols-outlined">notifications_off</span>
-            <p>No notifications yet</p>
+          <div class="notif-list">
+            @for (n of notificationService.notifications(); track n) {
+              <div
+                class="notif-item"
+                [class.unread]="!n.is_read"
+                (click)="onNotificationClick(n)"
+                >
+                <div class="notif-icon-circle">
+                  <span class="material-symbols-outlined">
+                    {{ n.type === 'EXPENSE' ? 'receipt' : n.type === 'SETTLEMENT' ? 'payments' : 'info' }}
+                  </span>
+                </div>
+                <div class="notif-content">
+                  <div class="notif-title-row">
+                    <span class="notif-title">{{ n.title }}</span>
+                    @if (!n.is_read) {
+                      <span class="notif-unread-dot" title="Unread"></span>
+                    }
+                  </div>
+                  <p class="notif-msg">{{ n.message }}</p>
+                  <span class="notif-time">{{ n.created_at | date:'short' }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="notif-item-delete-btn"
+                  (click)="deleteNotification($event, n.id)"
+                  title="Delete notification"
+                  aria-label="Delete"
+                  >
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            }
+            @if (notificationService.notifications().length === 0) {
+              <div class="notif-empty">
+                <span class="material-symbols-outlined">notifications_off</span>
+                <p>No notifications yet</p>
+              </div>
+            }
           </div>
         </div>
-      </div>
+      }
     </div>
   </div>
 </header>

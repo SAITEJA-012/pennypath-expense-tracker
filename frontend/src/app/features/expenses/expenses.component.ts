@@ -1,4 +1,4 @@
-import { Component, OnInit, HostListener, inject } from '@angular/core';
+import { Component, OnInit, HostListener, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -56,6 +56,7 @@ export interface ExpenseItemWithFlow extends Expense {
   standalone: true,
   imports: [CommonModule, FormsModule, QuickAddModalComponent],
   templateUrl: './expenses.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./expenses.component.css']
 })
 export class ExpensesComponent implements OnInit {

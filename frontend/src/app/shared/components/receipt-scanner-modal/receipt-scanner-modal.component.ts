@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, inject, OnInit, OnDestroy, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
+import { Component, EventEmitter, Output, inject, OnInit, OnDestroy, ViewChild, ElementRef, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AiService } from '../../../core/services/ai.service';
@@ -16,6 +16,7 @@ import { Trip } from '../../../core/models/trip.model';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './receipt-scanner-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./receipt-scanner-modal.component.css']
 })
 export class ReceiptScannerModalComponent implements OnInit, OnDestroy {
