@@ -1376,12 +1376,12 @@ html.dark .glass-card:hover {
     bottom: 0;
     left: 0;
     right: 0;
-    height: 62px;
+    height: calc(62px + env(safe-area-inset-bottom, 0px));
     background: var(--bg-card);
     border-top: 1px solid var(--border-color);
     z-index: 40;
-    padding: 0 4px;
-    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+    padding: 0 4px env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
   }
 
   .bottom-nav-item {
