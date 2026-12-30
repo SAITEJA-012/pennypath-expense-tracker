@@ -13,12 +13,12 @@
 
 /* 1. Base Variables & Surface Palettes */
 :root {
-  /* Default Primary Palette (PrimeNG Violet Default, Dynamic via ThemeService) */
-  --primary: #8b5cf6;
-  --primary-hover: #7c3aed;
-  --primary-light: #f5f3ff;
-  --primary-border: #ddd6fe;
-  --primary-ring: rgba(139, 92, 246, 0.2);
+  /* Default Primary Palette (Emerald Default, Dynamic via ThemeService) */
+  --primary: #10b981;
+  --primary-hover: #059669;
+  --primary-light: #ecfdf5;
+  --primary-border: #a7f3d0;
+  --primary-ring: rgba(16, 185, 129, 0.2);
 
   --secondary-sky: #0284c7;
   --secondary-sky-light: #f0f9ff;

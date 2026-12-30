@@ -88,7 +88,7 @@ export class ThemeService {
 
   private getInitialPrimary(): string {
     const stored = localStorage.getItem(this.PRIMARY_KEY);
-    return stored && PRIMARY_COLORS.some(c => c.key === stored) ? stored : 'violet';
+    return stored && PRIMARY_COLORS.some(c => c.key === stored) ? stored : 'emerald';
   }
 
   private getInitialSurface(): SurfaceType {
@@ -176,7 +176,7 @@ export class ThemeService {
     doc.setAttribute('data-ripple', rip ? 'true' : 'false');
 
     // 5. Primary Colors
-    const primaryObj = PRIMARY_COLORS.find(c => c.key === primaryKey) || PRIMARY_COLORS[12]; // default violet
+    const primaryObj = PRIMARY_COLORS.find(c => c.key === primaryKey) || PRIMARY_COLORS[1]; // default emerald
     doc.style.setProperty('--primary', primaryObj.hex);
     doc.style.setProperty('--primary-hover', primaryObj.hover);
     doc.style.setProperty('--primary-light', mode === 'dark' ? `${primaryObj.hex}22` : primaryObj.light);
