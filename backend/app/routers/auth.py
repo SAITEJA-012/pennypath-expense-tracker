@@ -12,8 +12,8 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 @router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
-    # Check if email exists
-    if db.query(User).filter(User.email == user_in.email).first():
+    # Check if email exists (when provided)
+    if user_in.email and db.query(User).filter(User.email == user_in.email).first():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="An account with this email already exists"
@@ -38,7 +38,8 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
-    send_welcome_email(user.email, user.full_name)
+    if user.email:
+        send_welcome_email(user.email, user.full_name)
 
     # Create access token
     access_token = create_access_token(data={"sub": str(user.id)})

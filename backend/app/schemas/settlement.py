@@ -39,7 +39,7 @@ class MemberBalance(BaseModel):
     user_id: int
     full_name: str
     username: str
-    email: str
+    email: Optional[str] = None
     avatar_url: Optional[str] = None
     total_paid: Decimal
     total_allocated: Decimal

@@ -49,8 +49,14 @@ export class RegisterComponent {
   }
 
   register() {
-    if (!this.fullName.trim() || !this.username.trim() || !this.email.trim() || !this.password) {
+    if (!this.fullName.trim() || !this.username.trim() || !this.password) {
       this.errorMessage = 'Please fill in all required fields';
+      return;
+    }
+
+    const trimmedEmail = this.email.trim().toLowerCase();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      this.errorMessage = 'Please enter a valid email address or leave it blank';
       return;
     }
 
@@ -75,7 +81,7 @@ export class RegisterComponent {
     this.authService.register({
       full_name: this.fullName.trim(),
       username: this.username.trim().toLowerCase(),
-      email: this.email.trim().toLowerCase(),
+      email: trimmedEmail || null,
       password: this.password,
       currency_code: this.currencyCode
     }).subscribe({

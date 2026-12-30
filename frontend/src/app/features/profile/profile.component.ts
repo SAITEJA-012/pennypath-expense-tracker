@@ -19,6 +19,7 @@ export class ProfileComponent implements OnInit {
   themeService = inject(ThemeService);
 
   fullName = '';
+  email = '';
   currencyCode = 'INR';
   newPassword = '';
   confirmPassword = '';
@@ -35,6 +36,7 @@ export class ProfileComponent implements OnInit {
     const u = this.authService.currentUser();
     if (u) {
       this.fullName = u.full_name;
+      this.email = u.email || '';
       this.currencyCode = u.currency_code || 'INR';
     }
     try {
@@ -55,6 +57,12 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
+    const trimmedEmail = this.email.trim().toLowerCase();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      this.errorMessage = 'Please enter a valid email address or leave it blank';
+      return;
+    }
+
     if (this.newPassword && this.newPassword !== this.confirmPassword) {
       this.errorMessage = 'New passwords do not match';
       return;
@@ -66,11 +74,13 @@ export class ProfileComponent implements OnInit {
 
     this.authService.updateProfile({
       full_name: this.fullName.trim(),
+      email: trimmedEmail || null,
       currency_code: this.currencyCode,
       password: this.newPassword || undefined
     }).subscribe({
-      next: () => {
+      next: updated => {
         this.isSaving = false;
+        this.email = updated.email || '';
         this.successMessage = 'Profile updated successfully!';
         if (this.newPassword) {
           this.sessionPassword = this.newPassword;

@@ -174,3 +174,57 @@ def test_register_triggers_welcome_email_and_handles_smtp_send(client, monkeypat
     assert "Welcome to PennyPath" in sent_messages[0]["Subject"]
 
 
+def test_register_without_email_and_add_later_in_profile(client, monkeypatch):
+    from app.routers import auth as auth_router
+    from app.routers import users as users_router
+
+    sent_calls = []
+
+    def fake_send_welcome(to_email, full_name):
+        sent_calls.append((to_email, full_name))
+        return True
+
+    monkeypatch.setattr(auth_router, "send_welcome_email", fake_send_welcome)
+    monkeypatch.setattr(users_router, "send_welcome_email", fake_send_welcome)
+
+    # 1. Register without providing an email -> succeeds, no welcome email sent
+    r1 = client.post("/api/auth/register", json={
+        "email": "",
+        "username": "noemailuser1",
+        "full_name": "No Email One",
+        "password": "Password123!",
+        "currency_code": "INR"
+    })
+    assert r1.status_code == 201
+    assert r1.json()["user"]["email"] is None
+    assert sent_calls == []
+
+    # 2. Second user without email also succeeds (multiple NULL emails allowed)
+    r2 = client.post("/api/auth/register", json={
+        "username": "noemailuser2",
+        "full_name": "No Email Two",
+        "password": "Password123!"
+    })
+    assert r2.status_code == 201
+    assert r2.json()["user"]["email"] is None
+    assert sent_calls == []
+
+    # 3. User 1 adds an email later in Profile Settings -> saves email and sends welcome email
+    headers = {"Authorization": f"Bearer {r1.json()['access_token']}"}
+    r_upd = client.put("/api/users/profile", json={
+        "email": "addedlater@example.com"
+    }, headers=headers)
+    assert r_upd.status_code == 200
+    assert r_upd.json()["email"] == "addedlater@example.com"
+    assert sent_calls == [("addedlater@example.com", "No Email One")]
+
+    # 4. Updating another field does not re-send welcome email
+    r_upd2 = client.put("/api/users/profile", json={
+        "full_name": "No Email Updated",
+        "email": "addedlater@example.com"
+    }, headers=headers)
+    assert r_upd2.status_code == 200
+    assert len(sent_calls) == 1
+
+
+

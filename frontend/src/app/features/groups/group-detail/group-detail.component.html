@@ -537,7 +537,7 @@
                           <span class="font-bold">{{ m.user.full_name }}</span>
                         </div>
                       </td>
-                      <td>{{ m.user.email }}</td>
+                      <td>{{ m.user.email || '—' }}</td>
                       <td>
                         <span class="badge" [ngClass]="m.role === 'admin' ? 'badge-blue' : 'badge-gray'">
                           {{ m.role | titlecase }}

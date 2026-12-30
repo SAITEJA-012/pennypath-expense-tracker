@@ -28,7 +28,7 @@ export class AuthService {
     return data ? JSON.parse(data) : null;
   }
 
-  register(payload: { email: string; username: string; full_name: string; password: string; currency_code?: string }): Observable<AuthResponse> {
+  register(payload: { email?: string | null; username: string; full_name: string; password: string; currency_code?: string }): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/register`, payload).pipe(
       tap(res => this.handleAuthSuccess(res, false))
     );
@@ -66,21 +66,24 @@ export class AuthService {
     this.router.navigate(['/login']);
   }
 
+  private syncStoredUser(user: User) {
+    if (sessionStorage.getItem(this.TOKEN_KEY)) {
+      sessionStorage.setItem(this.USER_KEY, JSON.stringify(user));
+    } else {
+      localStorage.setItem(this.USER_KEY, JSON.stringify(user));
+    }
+    this.currentUser.set(user);
+  }
+
   fetchProfile(): Observable<User> {
     return this.http.get<User>(`${this.apiUrl}/auth/me`).pipe(
-      tap(user => {
-        localStorage.setItem(this.USER_KEY, JSON.stringify(user));
-        this.currentUser.set(user);
-      })
+      tap(user => this.syncStoredUser(user))
     );
   }
 
   updateProfile(data: UserUpdatePayload): Observable<User> {
     return this.http.put<User>(`${this.apiUrl}/users/profile`, data).pipe(
-      tap(updated => {
-        localStorage.setItem(this.USER_KEY, JSON.stringify(updated));
-        this.currentUser.set(updated);
-      })
+      tap(updated => this.syncStoredUser(updated))
     );
   }
 

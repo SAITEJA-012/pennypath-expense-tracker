@@ -59,15 +59,17 @@
 
       <div class="form-row">
         <div class="form-group flex-2">
-          <label class="form-label">Email Address *</label>
+          <label class="form-label">Email Address <span class="text-muted">(Optional)</span></label>
           <input
             type="email"
             class="form-input"
-            placeholder="e.g. alice@example.com"
+            placeholder="Optional — e.g. alice@example.com"
             [(ngModel)]="email"
             name="email"
-            required
             />
+          <small class="text-muted" style="display:block;margin-top:4px;font-size:0.75rem;">
+            Optional — add an email to receive a welcome email &amp; recovery alerts, or add it later in Profile &amp; Settings.
+          </small>
         </div>
 
         <div class="form-group flex-1">

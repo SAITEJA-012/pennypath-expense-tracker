@@ -29,17 +29,23 @@ from app.routers import (
 )
 
 def ensure_schema_columns():
-    """Safely adds new Sharing columns to existing tables if missing."""
+    """Safely migrates new columns/nullability on existing tables if missing."""
     try:
         inspector = inspect(engine)
-        if not inspector.has_table("groups"):
-            return
-        cols = {col["name"] for col in inspector.get_columns("groups")}
-        with engine.begin() as conn:
-            if "group_type" not in cols:
-                conn.execute(text("ALTER TABLE groups ADD COLUMN group_type VARCHAR(30) DEFAULT 'ROOM'"))
-            if "target_members" not in cols:
-                conn.execute(text("ALTER TABLE groups ADD COLUMN target_members INTEGER DEFAULT 3"))
+        if inspector.has_table("groups"):
+            cols = {col["name"] for col in inspector.get_columns("groups")}
+            with engine.begin() as conn:
+                if "group_type" not in cols:
+                    conn.execute(text("ALTER TABLE groups ADD COLUMN group_type VARCHAR(30) DEFAULT 'ROOM'"))
+                if "target_members" not in cols:
+                    conn.execute(text("ALTER TABLE groups ADD COLUMN target_members INTEGER DEFAULT 3"))
+
+        if inspector.has_table("users") and engine.dialect.name == "postgresql":
+            user_cols = {col["name"]: col for col in inspector.get_columns("users")}
+            email_col = user_cols.get("email")
+            if email_col and not email_col.get("nullable", True):
+                with engine.begin() as conn:
+                    conn.execute(text("ALTER TABLE users ALTER COLUMN email DROP NOT NULL"))
     except Exception as e:
         print(f"Schema migration check note: {e}")
 
