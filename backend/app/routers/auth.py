@@ -6,6 +6,7 @@ from app.database import get_db
 from app.models.user import User
 from app.schemas.user import UserCreate, UserLogin, UserOut, Token, ForgotPasswordRequest, ResetPasswordRequest
 from app.services.auth import get_password_hash, verify_password, create_access_token, get_current_user
+from app.services.email import send_welcome_email
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -36,6 +37,8 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     db.add(user)
     db.commit()
     db.refresh(user)
+
+    send_welcome_email(user.email, user.full_name)
 
     # Create access token
     access_token = create_access_token(data={"sub": str(user.id)})

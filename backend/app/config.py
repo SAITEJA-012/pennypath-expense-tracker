@@ -30,6 +30,15 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     AI_ENABLED: bool = True
 
+    # Welcome Email Configuration (Optional: Resend API or SMTP)
+    APP_URL: str = "https://pennypath-expense-tracker.vercel.app"
+    EMAIL_FROM: str = ""
+    RESEND_API_KEY: str = ""
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+
     model_config = {
         "env_file": ".env",
         "case_sensitive": True,

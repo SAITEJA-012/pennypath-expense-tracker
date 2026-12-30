@@ -127,3 +127,50 @@ def test_receipt_text_parser(client):
     assert data["category_name"] == "Food & Dining"
     assert str(data["date"]) == "2026-10-19"
 
+
+def test_register_triggers_welcome_email_and_handles_smtp_send(client, monkeypatch):
+    from app.config import settings
+    from app.services import email as email_service
+
+    sent_messages = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=5):
+            self.host = host
+            self.port = port
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def starttls(self):
+            pass
+
+        def login(self, user, password):
+            pass
+
+        def send_message(self, msg):
+            sent_messages.append(msg)
+
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "")
+    monkeypatch.setattr(settings, "SMTP_HOST", "smtp.gmail.com")
+    monkeypatch.setattr(settings, "SMTP_PORT", 587)
+    monkeypatch.setattr(settings, "SMTP_USER", "sender@example.com")
+    monkeypatch.setattr(settings, "SMTP_PASSWORD", "app-password")
+    monkeypatch.setattr(email_service.smtplib, "SMTP", FakeSMTP)
+
+    r = client.post("/api/auth/register", json={
+        "email": "welcomeuser@example.com",
+        "username": "welcomeuser",
+        "full_name": "Welcome User",
+        "password": "Password123!",
+        "currency_code": "INR"
+    })
+    assert r.status_code == 201
+    assert len(sent_messages) == 1
+    assert sent_messages[0]["To"] == "welcomeuser@example.com"
+    assert "Welcome to PennyPath" in sent_messages[0]["Subject"]
+
+
