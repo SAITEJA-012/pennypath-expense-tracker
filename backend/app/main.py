@@ -97,11 +97,13 @@ def seed_demo_data():
             ("demo_priya", "priya.demo@pennypath.app", "Priya Sharma"),
             ("demo_rohan", "rohan.demo@pennypath.app", "Rohan Verma"),
         ]
-        demo_hash = get_password_hash("Demo@1234")
+        demo_hash = None
         users = {}
         for uname, email, full_name in demo_specs:
             user = db.query(User).filter(User.username == uname).first()
             if not user:
+                if demo_hash is None:
+                    demo_hash = get_password_hash("Demo@1234")
                 user = User(
                     email=email,
                     username=uname,
