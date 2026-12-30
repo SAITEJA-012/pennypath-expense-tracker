@@ -213,17 +213,28 @@ body.dark .brand-emblem-wrap {
 }
 
 .logout-btn {
+  position: relative;
   background: none;
   border: none;
   color: var(--text-muted);
   cursor: pointer;
-  padding: 4px;
-  border-radius: 6px;
+  padding: 6px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: background-color 160ms ease, color 160ms ease, transform 140ms cubic-bezier(0.33, 1, 0.68, 1);
   flex-shrink: 0;
+}
+
+.logout-btn::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.logout-btn:active {
+  transform: scale(0.92);
 }
 
 .logout-btn:hover {
