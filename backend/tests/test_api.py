@@ -227,4 +227,39 @@ def test_register_without_email_and_add_later_in_profile(client, monkeypatch):
     assert len(sent_calls) == 1
 
 
+def test_dashboard_and_ai_insights(client):
+    r_reg = client.post("/api/auth/register", json={
+        "email": "dashuser@example.com",
+        "username": "dashuser",
+        "full_name": "Dash User",
+        "password": "Password123!"
+    })
+    assert r_reg.status_code == 201
+    headers = {"Authorization": f"Bearer {r_reg.json()['access_token']}"}
+
+    cats = client.get("/api/expenses/categories", headers=headers).json()
+    cat_id = cats[0]["id"]
+    client.post("/api/expenses", json={
+        "title": "Lunch Bowl",
+        "amount": 350.0,
+        "currency": "INR",
+        "category_id": cat_id,
+        "merchant": "FreshMenu"
+    }, headers=headers)
+
+    r_dash = client.get("/api/analytics/dashboard", headers=headers)
+    assert r_dash.status_code == 200
+    dash = r_dash.json()
+    assert float(dash["total_personal_spending_this_month"]) >= 350.0
+    assert len(dash["spending_trend"]) == 6
+    assert len(dash["recent_expenses"]) >= 1
+
+    r_ins = client.get("/api/ai/insights", headers=headers)
+    assert r_ins.status_code == 200
+    ins = r_ins.json()
+    assert "monthly_health_score" in ins
+    assert len(ins["budget_recommendations"]) >= 1
+
+
+
 

@@ -276,6 +276,23 @@ def ensure_db_initialized():
     global _db_initialized
     if _db_initialized:
         return
+    if settings.DATABASE_URL.startswith("postgresql"):
+        try:
+            with engine.connect() as conn:
+                row = conn.execute(text("""
+                    SELECT
+                        (SELECT is_nullable FROM information_schema.columns
+                         WHERE table_schema = current_schema()
+                           AND table_name = 'users'
+                           AND column_name = 'email'
+                         LIMIT 1) AS email_nullable,
+                        EXISTS(SELECT 1 FROM users WHERE username = 'demo_alex') AS has_demo
+                """)).first()
+                if row and row.email_nullable == "YES" and row.has_demo:
+                    _db_initialized = True
+                    return
+        except Exception:
+            pass
     Base.metadata.create_all(bind=engine)
     ensure_schema_columns()
     seed_default_categories()

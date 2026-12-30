@@ -358,13 +358,23 @@
 }
 
 .p-input-outlined:hover {
-  border-color: var(--primary, #8b5cf6);
+  border-color: var(--primary, #10b981);
 }
 
 .p-input-outlined:focus {
-  border-color: var(--primary, #8b5cf6);
+  border-color: var(--primary, #10b981);
   background: var(--bg-card, #ffffff);
-  box-shadow: 0 0 0 3px var(--primary-ring, rgba(139, 92, 246, 0.2));
+  box-shadow: 0 0 0 3px var(--primary-ring, rgba(16, 185, 129, 0.2));
+}
+
+.p-input-outlined:-webkit-autofill,
+.p-input-outlined:-webkit-autofill:hover,
+.p-input-outlined:-webkit-autofill:focus,
+.p-input-outlined:autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-hover, #f8fafc) inset !important;
+  -webkit-text-fill-color: var(--text-main, #0f172a) !important;
+  caret-color: var(--text-main, #0f172a);
+  transition: background-color 9999s ease-out 0s;
 }
 
 .p-float-label {
@@ -380,13 +390,15 @@
   background: transparent;
 }
 
-/* Floating behavior when focused or has content */
+/* Floating behavior when focused, has content, or browser-autofilled */
 .p-input-outlined:focus ~ .p-float-label,
-.p-input-outlined:not(:placeholder-shown) ~ .p-float-label {
+.p-input-outlined:not(:placeholder-shown) ~ .p-float-label,
+.p-input-outlined:-webkit-autofill ~ .p-float-label,
+.p-input-outlined:autofill ~ .p-float-label {
   top: 0;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--primary, #8b5cf6);
+  color: var(--primary, #10b981);
   background: var(--bg-card, #ffffff);
   border-radius: 4px;
 }
@@ -417,7 +429,7 @@
 }
 
 .password-eye-btn:hover {
-  color: var(--primary, #8b5cf6);
+  color: var(--primary, #10b981);
 }
 
 .password-eye-btn .material-symbols-outlined {

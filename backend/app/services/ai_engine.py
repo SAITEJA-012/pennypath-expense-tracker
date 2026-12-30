@@ -351,14 +351,17 @@ def generate_spending_insights(db: Session, user_id: int) -> SpendingInsightsRes
     current_spend = Decimal(str(current_spend))
     prev_spend = Decimal(str(prev_spend))
 
-    # Top category this month
+    # Top category this month (include category_id so budget checks reuse this result)
     cat_spends = db.query(
+        ExpenseCategory.id,
         ExpenseCategory.name,
         func.sum(Expense.amount).label("total")
     ).join(Expense, Expense.category_id == ExpenseCategory.id).filter(
         Expense.payer_id == user_id,
         Expense.date >= current_month_start
-    ).group_by(ExpenseCategory.name).order_by(func.sum(Expense.amount).desc()).all()
+    ).group_by(ExpenseCategory.id, ExpenseCategory.name).order_by(func.sum(Expense.amount).desc()).all()
+
+    cat_spend_map = {cid: (cname, Decimal(str(total))) for cid, cname, total in cat_spends}
 
     insights: List[SpendingInsightItem] = []
     
@@ -383,7 +386,7 @@ def generate_spending_insights(db: Session, user_id: int) -> SpendingInsightsRes
             )
 
     if cat_spends:
-        top_name, top_amt = cat_spends[0]
+        _, top_name, top_amt = cat_spends[0]
         top_amt = Decimal(str(top_amt))
         pct_of_total = (float(top_amt / current_spend) * 100) if current_spend > 0 else 0
         insights.append(
@@ -395,7 +398,7 @@ def generate_spending_insights(db: Session, user_id: int) -> SpendingInsightsRes
             )
         )
 
-    # Budget adherence check
+    # Budget adherence check (reusing aggregated cat_spend_map without per-budget queries)
     active_budgets = db.query(Budget).filter(
         Budget.user_id == user_id,
         Budget.month_year == current_month_str
@@ -403,16 +406,8 @@ def generate_spending_insights(db: Session, user_id: int) -> SpendingInsightsRes
 
     for b in active_budgets:
         b_cat_id = b.category_id
-        if b_cat_id:
-            b_spent = db.query(func.coalesce(func.sum(Expense.amount), 0)).filter(
-                Expense.payer_id == user_id,
-                Expense.category_id == b_cat_id,
-                Expense.date >= current_month_start
-            ).scalar() or Decimal("0.00")
-            b_spent = Decimal(str(b_spent))
-            cat_obj = db.query(ExpenseCategory).filter(ExpenseCategory.id == b_cat_id).first()
-            c_name = cat_obj.name if cat_obj else "Category"
-            
+        if b_cat_id and b_cat_id in cat_spend_map:
+            c_name, b_spent = cat_spend_map[b_cat_id]
             if b_spent > b.amount_limit:
                 insights.append(
                     SpendingInsightItem(
@@ -442,7 +437,7 @@ def generate_spending_insights(db: Session, user_id: int) -> SpendingInsightsRes
 
     # Recommendations
     recs = []
-    for cat_name, amt in cat_spends[:3]:
+    for _, cat_name, amt in cat_spends[:3]:
         recs.append({
             "category": cat_name,
             "recommended_budget": float(Decimal(str(amt)) * Decimal("1.10")),

@@ -2,7 +2,7 @@ from datetime import datetime, timezone, timedelta
 from decimal import Decimal
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import func, desc, or_
 from app.database import get_db
 from app.models.user import User
@@ -52,6 +52,11 @@ def _parse_iso_date_end(date_str: Optional[str]) -> Optional[datetime]:
     except ValueError:
         return None
 
+def _ensure_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
 @router.get("/dashboard", response_model=DashboardSummary)
 def get_dashboard_summary(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     now = datetime.now(timezone.utc)
@@ -66,43 +71,82 @@ def get_dashboard_summary(db: Session = Depends(get_db), current_user: User = De
         prev_month_start = datetime(now.year, now.month - 1, 1, tzinfo=timezone.utc)
         prev_month_end = current_month_start
 
+    # Build the 6-month trend buckets upfront so we can query the whole window in 2 SQL calls
+    month_buckets = []
+    for i in range(5, -1, -1):
+        m_date = now - timedelta(days=i * 30)
+        m_str = m_date.strftime("%Y-%m")
+        y, m = m_date.year, m_date.month
+        m_start = datetime(y, m, 1, tzinfo=timezone.utc)
+        m_end = datetime(y + 1, 1, 1, tzinfo=timezone.utc) if m == 12 else datetime(y, m + 1, 1, tzinfo=timezone.utc)
+        month_buckets.append([m_str, m_start, m_end, Decimal("0.00"), Decimal("0.00")])
+
+    earliest_start = min(prev_month_start, month_buckets[0][1])
+
     # Find income categories to exclude from spending / expenses metrics
     income_cat_ids = _get_income_category_ids(db)
 
-    def _individual_spend_in_range(start_dt: datetime, end_dt: Optional[datetime] = None) -> Decimal:
-        # 1. Personal expenses
-        p_q = db.query(func.coalesce(func.sum(Expense.amount), 0)).filter(
-            or_(Expense.payer_id == current_user.id, Expense.creator_id == current_user.id),
-            Expense.group_id.is_(None),
-            Expense.trip_id.is_(None),
-            Expense.date >= start_dt
-        )
-        if end_dt:
-            p_q = p_q.filter(Expense.date < end_dt)
-        if income_cat_ids:
-            p_q = p_q.filter(Expense.category_id.notin_(income_cat_ids))
-        p_amt = Decimal(str(p_q.scalar() or Decimal("0.00")))
+    # Fetch personal expenses & user shared splits across the full window in 2 eager queries
+    personal_q = db.query(Expense).options(joinedload(Expense.category)).filter(
+        or_(Expense.payer_id == current_user.id, Expense.creator_id == current_user.id),
+        Expense.group_id.is_(None),
+        Expense.trip_id.is_(None),
+        Expense.date >= earliest_start
+    )
+    if income_cat_ids:
+        personal_q = personal_q.filter(Expense.category_id.notin_(income_cat_ids))
+    personal_rows = personal_q.all()
 
-        # 2. User's split shares in shared/group expenses
-        s_q = db.query(func.coalesce(func.sum(ExpenseSplit.allocated_amount), 0)).join(
-            Expense, Expense.id == ExpenseSplit.expense_id
-        ).filter(
-            ExpenseSplit.user_id == current_user.id,
-            or_(Expense.group_id.isnot(None), Expense.trip_id.isnot(None)),
-            Expense.date >= start_dt
-        )
-        if end_dt:
-            s_q = s_q.filter(Expense.date < end_dt)
-        if income_cat_ids:
-            s_q = s_q.filter(Expense.category_id.notin_(income_cat_ids))
-        s_amt = Decimal(str(s_q.scalar() or Decimal("0.00")))
-        return p_amt + s_amt
+    split_q = db.query(ExpenseSplit).options(
+        joinedload(ExpenseSplit.expense).joinedload(Expense.category)
+    ).join(Expense, Expense.id == ExpenseSplit.expense_id).filter(
+        ExpenseSplit.user_id == current_user.id,
+        or_(Expense.group_id.isnot(None), Expense.trip_id.isnot(None)),
+        Expense.date >= earliest_start
+    )
+    if income_cat_ids:
+        split_q = split_q.filter(Expense.category_id.notin_(income_cat_ids))
+    split_rows = split_q.all()
 
-    # 1. Total individual spending this month (personal + group split shares)
-    this_month_spent = _individual_spend_in_range(current_month_start)
+    this_month_spent = Decimal("0.00")
+    prev_month_spent = Decimal("0.00")
+    cat_agg = {}
 
-    # 2. Previous month individual spending
-    prev_month_spent = _individual_spend_in_range(prev_month_start, prev_month_end)
+    for exp in personal_rows:
+        exp_dt = _ensure_utc(exp.date)
+        amt = Decimal(str(exp.amount))
+        if exp_dt >= current_month_start:
+            this_month_spent += amt
+            cid = exp.category_id
+            if cid not in cat_agg:
+                cat_agg[cid] = {"cat": exp.category, "amount": Decimal("0.00"), "count": 0}
+            cat_agg[cid]["amount"] += amt
+            cat_agg[cid]["count"] += 1
+        elif prev_month_start <= exp_dt < prev_month_end:
+            prev_month_spent += amt
+
+        if exp.payer_id == current_user.id:
+            for bucket in month_buckets:
+                if bucket[1] <= exp_dt < bucket[2]:
+                    bucket[3] += amt
+
+    for sp in split_rows:
+        exp = sp.expense
+        exp_dt = _ensure_utc(exp.date)
+        amt = Decimal(str(sp.allocated_amount))
+        if exp_dt >= current_month_start:
+            this_month_spent += amt
+            cid = exp.category_id
+            if cid not in cat_agg:
+                cat_agg[cid] = {"cat": exp.category, "amount": Decimal("0.00"), "count": 0}
+            cat_agg[cid]["amount"] += amt
+            cat_agg[cid]["count"] += 1
+        elif prev_month_start <= exp_dt < prev_month_end:
+            prev_month_spent += amt
+
+        for bucket in month_buckets:
+            if bucket[1] <= exp_dt < bucket[2]:
+                bucket[4] += amt
 
     # Month over month %
     if prev_month_spent > Decimal("0.00"):
@@ -110,7 +154,7 @@ def get_dashboard_summary(db: Session = Depends(get_db), current_user: User = De
     else:
         change_pct = 0.0
 
-    # 3. Overall monthly budget
+    # Overall monthly budget
     overall_budget = db.query(Budget).filter(
         Budget.user_id == current_user.id,
         Budget.category_id.is_(None),
@@ -119,46 +163,6 @@ def get_dashboard_summary(db: Session = Depends(get_db), current_user: User = De
 
     budget_limit = overall_budget.amount_limit if overall_budget else None
     remaining_budget = max(Decimal("0.00"), budget_limit - this_month_spent) if budget_limit else None
-
-    # 4. Category breakdown this month (personal + user's split share from groups)
-    cat_agg = {}
-    personal_exps = db.query(Expense).filter(
-        or_(Expense.payer_id == current_user.id, Expense.creator_id == current_user.id),
-        Expense.group_id.is_(None),
-        Expense.trip_id.is_(None),
-        Expense.date >= current_month_start
-    )
-    if income_cat_ids:
-        personal_exps = personal_exps.filter(Expense.category_id.notin_(income_cat_ids))
-    for exp in personal_exps.all():
-        cid = exp.category_id
-        if cid not in cat_agg:
-            cat_agg[cid] = {
-                "cat": exp.category,
-                "amount": Decimal("0.00"),
-                "count": 0
-            }
-        cat_agg[cid]["amount"] += Decimal(str(exp.amount))
-        cat_agg[cid]["count"] += 1
-
-    split_exps = db.query(ExpenseSplit).join(Expense, Expense.id == ExpenseSplit.expense_id).filter(
-        ExpenseSplit.user_id == current_user.id,
-        or_(Expense.group_id.isnot(None), Expense.trip_id.isnot(None)),
-        Expense.date >= current_month_start
-    )
-    if income_cat_ids:
-        split_exps = split_exps.filter(Expense.category_id.notin_(income_cat_ids))
-    for sp in split_exps.all():
-        exp = sp.expense
-        cid = exp.category_id
-        if cid not in cat_agg:
-            cat_agg[cid] = {
-                "cat": exp.category,
-                "amount": Decimal("0.00"),
-                "count": 0
-            }
-        cat_agg[cid]["amount"] += Decimal(str(sp.allocated_amount))
-        cat_agg[cid]["count"] += 1
 
     sorted_cats = sorted(cat_agg.values(), key=lambda x: x["amount"], reverse=True)
     total_cat_sum = sum((item["amount"] for item in sorted_cats), Decimal("0.00"))
@@ -183,15 +187,13 @@ def get_dashboard_summary(db: Session = Depends(get_db), current_user: User = De
             )
         )
 
-    # 5. Shared Balances (owed to others, owed by others)
-    # Total user has paid on shared expenses
+    # Shared Balances (owed to others, owed by others)
     user_paid_shared = db.query(func.coalesce(func.sum(Expense.amount), 0)).filter(
         Expense.payer_id == current_user.id,
         or_(Expense.group_id.isnot(None), Expense.trip_id.isnot(None))
     ).scalar() or Decimal("0.00")
     user_paid_shared = Decimal(str(user_paid_shared))
 
-    # Total allocated to user on shared expenses
     user_allocated = db.query(func.coalesce(func.sum(ExpenseSplit.allocated_amount), 0)).join(
         Expense, Expense.id == ExpenseSplit.expense_id
     ).filter(
@@ -200,7 +202,6 @@ def get_dashboard_summary(db: Session = Depends(get_db), current_user: User = De
     ).scalar() or Decimal("0.00")
     user_allocated = Decimal(str(user_allocated))
 
-    # Completed settlements sent and received
     settled_sent = db.query(func.coalesce(func.sum(Settlement.amount), 0)).filter(
         Settlement.payer_id == current_user.id,
         Settlement.status == "COMPLETED"
@@ -217,52 +218,26 @@ def get_dashboard_summary(db: Session = Depends(get_db), current_user: User = De
     total_owed_to_others = abs(net_balance) if net_balance < 0 else Decimal("0.00")
     total_owed_by_others = net_balance if net_balance > 0 else Decimal("0.00")
 
-    # 6. Recent expenses
-    recent = db.query(Expense).filter(
+    # Recent expenses (eagerly load relationships to avoid N+1 serialization queries)
+    recent = db.query(Expense).options(
+        joinedload(Expense.category),
+        joinedload(Expense.payer),
+        joinedload(Expense.creator),
+        selectinload(Expense.splits),
+    ).filter(
         or_(Expense.payer_id == current_user.id, Expense.creator_id == current_user.id)
     ).order_by(desc(Expense.date), desc(Expense.id)).limit(8).all()
     recent_out = [ExpenseOut.model_validate(e) for e in recent]
 
-    # 7. Spending trend (last 6 months)
-    spending_trend = []
-    for i in range(5, -1, -1):
-        m_date = now - timedelta(days=i * 30)
-        m_str = m_date.strftime("%Y-%m")
-        y, m = m_date.year, m_date.month
-        m_start = datetime(y, m, 1, tzinfo=timezone.utc)
-        m_end = datetime(y + 1, 1, 1, tzinfo=timezone.utc) if m == 12 else datetime(y, m + 1, 1, tzinfo=timezone.utc)
-
-        p_q = db.query(func.coalesce(func.sum(Expense.amount), 0)).filter(
-            Expense.payer_id == current_user.id,
-            Expense.group_id.is_(None),
-            Expense.trip_id.is_(None),
-            Expense.date >= m_start,
-            Expense.date < m_end
+    spending_trend = [
+        MonthlyTrend(
+            month=b[0],
+            personal_amount=b[3],
+            group_amount=b[4],
+            total_amount=b[3] + b[4]
         )
-        if income_cat_ids:
-            p_q = p_q.filter(Expense.category_id.notin_(income_cat_ids))
-        p_spent = Decimal(str(p_q.scalar() or Decimal("0.00")))
-
-        g_q = db.query(func.coalesce(func.sum(ExpenseSplit.allocated_amount), 0)).join(
-            Expense, Expense.id == ExpenseSplit.expense_id
-        ).filter(
-            ExpenseSplit.user_id == current_user.id,
-            or_(Expense.group_id.isnot(None), Expense.trip_id.isnot(None)),
-            Expense.date >= m_start,
-            Expense.date < m_end
-        )
-        if income_cat_ids:
-            g_q = g_q.filter(Expense.category_id.notin_(income_cat_ids))
-        g_spent = Decimal(str(g_q.scalar() or Decimal("0.00")))
-
-        spending_trend.append(
-            MonthlyTrend(
-                month=m_str,
-                personal_amount=p_spent,
-                group_amount=g_spent,
-                total_amount=p_spent + g_spent
-            )
-        )
+        for b in month_buckets
+    ]
 
     return DashboardSummary(
         total_personal_spending_this_month=this_month_spent,
