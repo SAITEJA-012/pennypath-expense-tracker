@@ -1,6 +1,6 @@
 import secrets
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import desc, func
 from typing import List
 from app.database import get_db
@@ -17,9 +17,14 @@ router = APIRouter(prefix="/groups", tags=["Groups"])
 
 @router.get("", response_model=List[GroupOut])
 def get_user_groups(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    user_memberships = db.query(GroupMember).filter(GroupMember.user_id == current_user.id).all()
-    group_ids = [m.group_id for m in user_memberships]
-    groups = db.query(Group).filter(Group.id.in_(group_ids)).order_by(desc(Group.created_at)).all()
+    groups = (
+        db.query(Group)
+        .join(GroupMember, GroupMember.group_id == Group.id)
+        .options(selectinload(Group.members).joinedload(GroupMember.user))
+        .filter(GroupMember.user_id == current_user.id)
+        .order_by(desc(Group.created_at))
+        .all()
+    )
     return [GroupOut.model_validate(g) for g in groups]
 
 def generate_readable_passkey(group_type: str, db: Session) -> str:
@@ -72,14 +77,16 @@ def create_group(group_in: GroupCreate, db: Session = Depends(get_db), current_u
 
 @router.get("/{group_id}", response_model=GroupOut)
 def get_group_details(group_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    group = db.query(Group).filter(Group.id == group_id).first()
+    group = (
+        db.query(Group)
+        .options(selectinload(Group.members).joinedload(GroupMember.user))
+        .filter(Group.id == group_id)
+        .first()
+    )
     if not group:
         raise HTTPException(status_code=404, detail="Group not found")
 
-    is_member = db.query(GroupMember).filter(
-        GroupMember.group_id == group_id, GroupMember.user_id == current_user.id
-    ).first()
-    if not is_member:
+    if not any(m.user_id == current_user.id for m in group.members):
         raise HTTPException(status_code=403, detail="You are not a member of this group")
 
     return GroupOut.model_validate(group)

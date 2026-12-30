@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { DashboardSummary, ReportsResponse } from '../models/analytics.model';
+import { withSwrCache } from './api-cache.util';
 
 @Injectable({
   providedIn: 'root'
@@ -13,7 +14,10 @@ export class AnalyticsService {
   constructor(private http: HttpClient) {}
 
   getDashboardSummary(): Observable<DashboardSummary> {
-    return this.http.get<DashboardSummary>(`${this.apiUrl}/dashboard`);
+    return withSwrCache(
+      'analytics:dashboard',
+      this.http.get<DashboardSummary>(`${this.apiUrl}/dashboard`)
+    );
   }
 
   getReports(filters: {
@@ -32,6 +36,11 @@ export class AnalyticsService {
     if (filters.endDate) {
       params = params.set('end_date', filters.endDate);
     }
-    return this.http.get<ReportsResponse>(`${this.apiUrl}/reports`, { params });
+    const cacheKey = `analytics:reports:${params.toString()}`;
+    return withSwrCache(
+      cacheKey,
+      this.http.get<ReportsResponse>(`${this.apiUrl}/reports`, { params }),
+      60_000
+    );
   }
 }

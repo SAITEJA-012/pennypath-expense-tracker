@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -14,10 +14,14 @@ import { CurrencySelectComponent } from '../../../shared/components/currency-sel
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./register.component.css']
 })
-export class RegisterComponent {
+export class RegisterComponent implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
   themeService = inject(ThemeService);
+
+  ngOnInit() {
+    this.authService.warmUp();
+  }
 
   fullName = '';
   username = '';

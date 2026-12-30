@@ -46,16 +46,21 @@ export class NavbarComponent implements OnInit {
   matchingGroups: Group[] = [];
   matchingExpenses: Expense[] = [];
 
+  private lastSearchSync = 0;
+
   ngOnInit() {
     this.notificationService.loadNotifications().subscribe();
-    this.refreshSearchData();
   }
 
-  refreshSearchData() {
-    if (this.authService.isAuthenticated()) {
-      this.groupService.getGroups().subscribe(groups => this.allGroups = groups || []);
-      this.expenseService.getExpenses({ limit: 100 }).subscribe(exp => this.allExpenses = exp || []);
+  refreshSearchData(force: boolean = false) {
+    if (!this.authService.isAuthenticated()) return;
+    const now = Date.now();
+    if (!force && now - this.lastSearchSync < 60_000 && (this.allGroups.length > 0 || this.allExpenses.length > 0)) {
+      return;
     }
+    this.lastSearchSync = now;
+    this.groupService.getGroups().subscribe(groups => this.allGroups = groups || []);
+    this.expenseService.getExpenses({ limit: 100 }).subscribe(exp => this.allExpenses = exp || []);
   }
 
   toggleNotifications(event?: MouseEvent) {

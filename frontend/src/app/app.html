@@ -74,25 +74,31 @@
 }
 
 <!-- Global Quick Add Expense Modal -->
-@if (showQuickAddModal) {
-  <app-quick-add-modal
-    (close)="showQuickAddModal = false"
-    (expenseCreated)="onExpenseCreated()"
-  ></app-quick-add-modal>
+@defer (when showQuickAddModal) {
+  @if (showQuickAddModal) {
+    <app-quick-add-modal
+      (close)="showQuickAddModal = false"
+      (expenseCreated)="onExpenseCreated()"
+    ></app-quick-add-modal>
+  }
 }
 
 <!-- Global AI Magic Entry Modal -->
-@if (showAiModal) {
-  <app-ai-modal
-    (close)="showAiModal = false"
-    (expenseCreated)="onExpenseCreated()"
-  ></app-ai-modal>
+@defer (when showAiModal) {
+  @if (showAiModal) {
+    <app-ai-modal
+      (close)="showAiModal = false"
+      (expenseCreated)="onExpenseCreated()"
+    ></app-ai-modal>
+  }
 }
 
-<!-- Global Smart Receipt Scanner Modal -->
-@if (showReceiptScannerModal) {
-  <app-receipt-scanner-modal
-    (close)="showReceiptScannerModal = false"
-    (expenseCreated)="onExpenseCreated()"
-  ></app-receipt-scanner-modal>
+<!-- Global Smart Receipt Scanner Modal (Defers tesseract.js OCR chunk until needed) -->
+@defer (when showReceiptScannerModal) {
+  @if (showReceiptScannerModal) {
+    <app-receipt-scanner-modal
+      (close)="showReceiptScannerModal = false"
+      (expenseCreated)="onExpenseCreated()"
+    ></app-receipt-scanner-modal>
+  }
 }

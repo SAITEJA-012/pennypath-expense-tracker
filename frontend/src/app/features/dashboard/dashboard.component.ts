@@ -55,12 +55,20 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   loadData() {
-    this.isLoading = true;
+    let lastRenderedJson = this.summary ? JSON.stringify(this.summary) : '';
+    if (!this.summary) {
+      this.isLoading = true;
+    }
     this.analyticsService.getDashboardSummary().subscribe({
       next: data => {
+        const nextJson = JSON.stringify(data);
+        const changed = nextJson !== lastRenderedJson;
         this.summary = data;
         this.isLoading = false;
-        setTimeout(() => this.renderCharts(), 50);
+        if (changed) {
+          lastRenderedJson = nextJson;
+          setTimeout(() => this.renderCharts(), 30);
+        }
       },
       error: () => {
         this.isLoading = false;
@@ -146,7 +154,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       if (this.trendChartInstance) this.trendChartInstance.destroy();
 
       const ctx2 = this.trendChartRef.nativeElement.getContext('2d');
-      const primaryHex = (typeof window !== 'undefined' ? getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() : '') || '#8b5cf6';
+      const primaryHex = (typeof window !== 'undefined' ? getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() : '') || '#10b981';
 
       if (ctx2) {
         this.trendChartInstance = new Chart(ctx2, {

@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { User, AuthResponse, UserUpdatePayload } from '../models/user.model';
+import { invalidateCache } from './api-cache.util';
 
 @Injectable({
   providedIn: 'root'
@@ -18,6 +19,14 @@ export class AuthService {
   readonly isAuthenticated = computed(() => !!this.token());
 
   constructor(private http: HttpClient, private router: Router) {}
+
+  private warmedUp = false;
+
+  warmUp(): void {
+    if (this.warmedUp) return;
+    this.warmedUp = true;
+    this.http.get(`${this.apiUrl}/health`).subscribe({ error: () => {} });
+  }
 
   private getStoredToken(): string | null {
     return sessionStorage.getItem(this.TOKEN_KEY) || localStorage.getItem(this.TOKEN_KEY);
@@ -41,6 +50,7 @@ export class AuthService {
   }
 
   private handleAuthSuccess(response: AuthResponse, rememberMe: boolean = false) {
+    invalidateCache();
     if (rememberMe) {
       localStorage.setItem(this.TOKEN_KEY, response.access_token);
       localStorage.setItem(this.USER_KEY, JSON.stringify(response.user));
@@ -57,6 +67,7 @@ export class AuthService {
   }
 
   logout() {
+    invalidateCache();
     localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem(this.USER_KEY);
     sessionStorage.removeItem(this.TOKEN_KEY);

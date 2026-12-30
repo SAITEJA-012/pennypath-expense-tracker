@@ -29,6 +29,7 @@ export class LoginComponent implements OnInit {
   readonly currentYear = new Date().getFullYear();
 
   ngOnInit() {
+    this.authService.warmUp();
     if (this.route.snapshot.queryParamMap.get('reason') === 'inactivity') {
       this.infoMessage = 'Your session timed out due to 20 minutes of inactivity. Please sign in again.';
     }

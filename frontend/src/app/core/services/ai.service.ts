@@ -9,6 +9,7 @@ import {
   DuplicateCheckResult,
   ReceiptScanResult
 } from '../models/ai.model';
+import { withSwrCache } from './api-cache.util';
 
 @Injectable({
   providedIn: 'root'
@@ -27,7 +28,10 @@ export class AiService {
   }
 
   getInsights(): Observable<SpendingInsightsResponse> {
-    return this.http.get<SpendingInsightsResponse>(`${this.apiUrl}/insights`);
+    return withSwrCache(
+      'ai:insights',
+      this.http.get<SpendingInsightsResponse>(`${this.apiUrl}/insights`)
+    );
   }
 
   checkDuplicate(title: string, amount: number, date: string, merchant?: string): Observable<DuplicateCheckResult> {

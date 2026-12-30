@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func
 from app.database import get_db
 from app.models.user import User
@@ -22,12 +22,20 @@ def get_budgets(
     if not month_year:
         month_year = datetime.now(timezone.utc).strftime("%Y-%m")
 
-    budgets = db.query(Budget).filter(
-        Budget.user_id == current_user.id,
-        Budget.month_year == month_year
-    ).all()
+    budgets = (
+        db.query(Budget)
+        .options(joinedload(Budget.category))
+        .filter(
+            Budget.user_id == current_user.id,
+            Budget.month_year == month_year
+        )
+        .all()
+    )
 
-    # Calculate actual spent for each budget in this month
+    if not budgets:
+        return []
+
+    # Calculate actual spent in one grouped SQL query for this month
     year, month = map(int, month_year.split("-"))
     start_dt = datetime(year, month, 1, tzinfo=timezone.utc)
     if month == 12:
@@ -35,17 +43,22 @@ def get_budgets(
     else:
         end_dt = datetime(year, month + 1, 1, tzinfo=timezone.utc)
 
-    results = []
-    for b in budgets:
-        exp_q = db.query(func.coalesce(func.sum(Expense.amount), 0)).filter(
+    grouped_rows = (
+        db.query(Expense.category_id, func.coalesce(func.sum(Expense.amount), 0))
+        .filter(
             Expense.payer_id == current_user.id,
             Expense.date >= start_dt,
             Expense.date < end_dt
         )
-        if b.category_id:
-            exp_q = exp_q.filter(Expense.category_id == b.category_id)
+        .group_by(Expense.category_id)
+        .all()
+    )
+    cat_totals = {cid: Decimal(str(total or 0)) for cid, total in grouped_rows}
+    overall_spent = sum(cat_totals.values(), Decimal("0.00"))
 
-        spent = Decimal(str(exp_q.scalar() or 0.0))
+    results = []
+    for b in budgets:
+        spent = cat_totals.get(b.category_id, Decimal("0.00")) if b.category_id else overall_spent
         limit = b.amount_limit
         rem = max(Decimal("0.00"), limit - spent)
         pct = float((spent / limit) * 100) if limit > 0 else 0.0

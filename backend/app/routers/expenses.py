@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
 from fastapi.responses import StreamingResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import or_, desc
 from app.config import settings
 from app.database import get_db
@@ -121,7 +121,18 @@ def list_expenses(
             or_(Expense.title.ilike(f"%{search}%"), Expense.merchant.ilike(f"%{search}%"))
         )
 
-    expenses = query.order_by(desc(Expense.date), desc(Expense.id)).offset(skip).limit(limit).all()
+    expenses = (
+        query.options(
+            joinedload(Expense.category),
+            joinedload(Expense.payer),
+            joinedload(Expense.creator),
+            selectinload(Expense.splits),
+        )
+        .order_by(desc(Expense.date), desc(Expense.id))
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
     return [ExpenseOut.model_validate(e) for e in expenses]
 
 @router.post("", response_model=ExpenseOut, status_code=status.HTTP_201_CREATED)
