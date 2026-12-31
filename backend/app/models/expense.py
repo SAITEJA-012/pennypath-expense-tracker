@@ -15,6 +15,7 @@ class ExpenseCategory(Base):
     color = Column(String(50), default="#0d9488")
     is_default = Column(Boolean, default=True)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    group_id = Column(Integer, ForeignKey("groups.id", ondelete="CASCADE"), nullable=True, index=True)
 
     expenses = relationship("Expense", back_populates="category")
     budgets = relationship("Budget", back_populates="category")

@@ -8,7 +8,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session, joinedload, selectinload
-from sqlalchemy import or_, desc
+from sqlalchemy import or_, desc, func
 from app.config import settings
 from app.database import get_db
 from app.models.user import User
@@ -28,20 +28,68 @@ router = APIRouter(prefix="/expenses", tags=["Expenses"])
 
 # Categories
 @router.get("/categories", response_model=List[ExpenseCategoryOut])
-def get_categories(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    categories = db.query(ExpenseCategory).filter(
-        or_(ExpenseCategory.is_default == True, ExpenseCategory.created_by_id == current_user.id)
-    ).all()
+def get_categories(
+    group_id: Optional[int] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if group_id is not None:
+        is_member = db.query(GroupMember).filter(
+            GroupMember.group_id == group_id,
+            GroupMember.user_id == current_user.id
+        ).first()
+        if not is_member:
+            raise HTTPException(status_code=403, detail="Not authorized to view categories for this group")
+        categories = db.query(ExpenseCategory).filter(
+            or_(ExpenseCategory.is_default == True, ExpenseCategory.group_id == group_id)
+        ).order_by(ExpenseCategory.is_default.desc(), ExpenseCategory.id.asc()).all()
+    else:
+        categories = db.query(ExpenseCategory).filter(
+            or_(
+                ExpenseCategory.is_default == True,
+                (ExpenseCategory.created_by_id == current_user.id) & (ExpenseCategory.group_id.is_(None))
+            )
+        ).order_by(ExpenseCategory.is_default.desc(), ExpenseCategory.id.asc()).all()
     return [ExpenseCategoryOut.model_validate(c) for c in categories]
 
 @router.post("/categories", response_model=ExpenseCategoryOut, status_code=status.HTTP_201_CREATED)
 def create_category(cat_in: ExpenseCategoryCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    clean_name = (cat_in.name or "").strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="Category name cannot be empty")
+
+    target_group_id = cat_in.group_id
+    if target_group_id is not None:
+        is_member = db.query(GroupMember).filter(
+            GroupMember.group_id == target_group_id,
+            GroupMember.user_id == current_user.id
+        ).first()
+        if not is_member:
+            raise HTTPException(status_code=403, detail="Not authorized to create categories in this group")
+        existing = db.query(ExpenseCategory).filter(
+            func.lower(ExpenseCategory.name) == clean_name.lower(),
+            or_(ExpenseCategory.is_default == True, ExpenseCategory.group_id == target_group_id)
+        ).first()
+        if existing:
+            return ExpenseCategoryOut.model_validate(existing)
+    else:
+        existing = db.query(ExpenseCategory).filter(
+            func.lower(ExpenseCategory.name) == clean_name.lower(),
+            or_(
+                ExpenseCategory.is_default == True,
+                (ExpenseCategory.created_by_id == current_user.id) & (ExpenseCategory.group_id.is_(None))
+            )
+        ).first()
+        if existing:
+            return ExpenseCategoryOut.model_validate(existing)
+
     cat = ExpenseCategory(
-        name=cat_in.name,
+        name=clean_name,
         icon=cat_in.icon or "receipt",
-        color=cat_in.color or "#0d9488",
+        color=cat_in.color or "#10b981",
         is_default=False,
-        created_by_id=current_user.id
+        created_by_id=current_user.id,
+        group_id=target_group_id
     )
     db.add(cat)
     db.commit()
@@ -161,6 +209,16 @@ def create_expense(
         trip_obj = db.query(Trip).filter(Trip.id == exp_in.trip_id).first()
         if not trip_obj:
             raise HTTPException(status_code=404, detail="Trip not found")
+
+    # Verify category scope matches personal or group context
+    cat_obj = db.query(ExpenseCategory).filter(ExpenseCategory.id == exp_in.category_id).first()
+    if not cat_obj:
+        raise HTTPException(status_code=404, detail="Category not found")
+    if not cat_obj.is_default:
+        if cat_obj.group_id is not None and exp_in.group_id != cat_obj.group_id:
+            raise HTTPException(status_code=403, detail="This category can only be used inside its group")
+        if cat_obj.group_id is None and cat_obj.created_by_id != current_user.id:
+            raise HTTPException(status_code=403, detail="You do not have access to this personal category")
 
     # Determine splits
     splits_data = []

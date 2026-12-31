@@ -79,7 +79,17 @@
 
       <div class="form-row">
         <div class="form-group flex-1">
-          <label class="form-label">Category *</label>
+          <div class="category-label-row">
+            <label class="form-label mb-0">Category *</label>
+            <button
+              type="button"
+              class="add-cat-inline-btn"
+              (click)="toggleNewCategoryForm()"
+              >
+              <span class="material-symbols-outlined">{{ showNewCategoryForm ? 'close' : 'add' }}</span>
+              <span>{{ showNewCategoryForm ? 'Cancel' : 'New Category' }}</span>
+            </button>
+          </div>
           <select class="form-select" [(ngModel)]="categoryId">
             @for (c of categories; track c) {
               <option [ngValue]="c.id">{{ c.name }}</option>
@@ -92,6 +102,32 @@
           <input type="date" class="form-input" [(ngModel)]="date" />
         </div>
       </div>
+
+      @if (showNewCategoryForm) {
+        <div class="new-cat-inline-box mb-4">
+          <div class="new-cat-inline-row">
+            <input
+              type="text"
+              class="form-input"
+              placeholder="New category name (e.g. Pet Care, Gym)"
+              [(ngModel)]="newCategoryName"
+              name="newCategoryName"
+              (keyup.enter)="saveNewCategory()"
+              />
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              (click)="saveNewCategory()"
+              [disabled]="isCreatingCategory"
+              >
+              {{ isCreatingCategory ? 'Adding…' : 'Add' }}
+            </button>
+          </div>
+          <span class="new-cat-scope-hint">
+            {{ selectedGroup ? ('Visible only inside group: ' + selectedGroup.name) : 'Personal category — visible only to you' }}
+          </span>
+        </div>
+      }
 
       <div class="form-group">
         <label class="form-label">Group (Optional)</label>

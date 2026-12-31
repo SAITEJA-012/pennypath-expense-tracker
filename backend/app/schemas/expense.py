@@ -9,6 +9,7 @@ class ExpenseCategoryBase(BaseModel):
     icon: Optional[str] = "receipt"
     color: Optional[str] = "#0d9488"
     is_default: Optional[bool] = False
+    group_id: Optional[int] = None
 
 class ExpenseCategoryCreate(ExpenseCategoryBase):
     pass
@@ -16,6 +17,7 @@ class ExpenseCategoryCreate(ExpenseCategoryBase):
 class ExpenseCategoryOut(ExpenseCategoryBase):
     id: int
     created_by_id: Optional[int] = None
+    group_id: Optional[int] = None
 
     model_config = {"from_attributes": True}
 

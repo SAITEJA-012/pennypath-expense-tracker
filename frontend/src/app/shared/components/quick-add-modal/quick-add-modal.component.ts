@@ -49,6 +49,9 @@ export class QuickAddModalComponent implements OnInit {
   errorMessage = '';
 
   duplicateWarning = '';
+  showNewCategoryForm = false;
+  newCategoryName = '';
+  isCreatingCategory = false;
 
   ngOnInit() {
     this.transactionType = this.initialType || 'OUT';
@@ -56,12 +59,52 @@ export class QuickAddModalComponent implements OnInit {
       this.date = this.initialDate;
     }
 
-    this.expenseService.getCategories().subscribe(cats => {
-      this.categories = cats;
-      this.updateDefaultCategory();
-    });
-
+    this.loadScopedCategories();
     this.groupService.getGroups().subscribe(grps => this.groups = grps);
+  }
+
+  private loadScopedCategories(selectId?: number) {
+    this.expenseService.getCategories(this.groupId).subscribe(cats => {
+      this.categories = cats;
+      if (selectId) {
+        this.categoryId = selectId;
+      } else if (!this.categoryId || !cats.some(c => c.id === this.categoryId)) {
+        this.updateDefaultCategory();
+      }
+    });
+  }
+
+  toggleNewCategoryForm() {
+    this.showNewCategoryForm = !this.showNewCategoryForm;
+    this.newCategoryName = '';
+    this.errorMessage = '';
+  }
+
+  saveNewCategory() {
+    const name = this.newCategoryName.trim();
+    if (!name) {
+      this.errorMessage = 'Please enter a category name';
+      return;
+    }
+    this.isCreatingCategory = true;
+    this.errorMessage = '';
+    this.expenseService.createCategory({
+      name,
+      icon: 'receipt',
+      color: '#10b981',
+      group_id: this.groupId || null
+    }).subscribe({
+      next: created => {
+        this.isCreatingCategory = false;
+        this.showNewCategoryForm = false;
+        this.newCategoryName = '';
+        this.loadScopedCategories(created.id);
+      },
+      error: err => {
+        this.isCreatingCategory = false;
+        this.errorMessage = err.error?.detail || 'Failed to create category';
+      }
+    });
   }
 
   setTransactionType(type: 'IN' | 'OUT') {
@@ -141,6 +184,7 @@ export class QuickAddModalComponent implements OnInit {
       this.selectedSplitMemberIds = [];
       this.customSplitValues = {};
     }
+    this.loadScopedCategories();
   }
 
   setSplitMethod(method: 'EQUAL' | 'EXACT' | 'PERCENT' | 'SHARES') {

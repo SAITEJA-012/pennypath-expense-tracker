@@ -40,6 +40,12 @@ def ensure_schema_columns():
                 if "target_members" not in cols:
                     conn.execute(text("ALTER TABLE groups ADD COLUMN target_members INTEGER DEFAULT 3"))
 
+        if inspector.has_table("expense_categories"):
+            cat_cols = {col["name"] for col in inspector.get_columns("expense_categories")}
+            if "group_id" not in cat_cols:
+                with engine.begin() as conn:
+                    conn.execute(text("ALTER TABLE expense_categories ADD COLUMN group_id INTEGER"))
+
         if inspector.has_table("users") and engine.dialect.name == "postgresql":
             user_cols = {col["name"]: col for col in inspector.get_columns("users")}
             email_col = user_cols.get("email")
@@ -49,6 +55,45 @@ def ensure_schema_columns():
     except Exception as e:
         print(f"Schema migration check note: {e}")
 
+# Consolidate duplicate 'Travel & Commute' into single 'Transportation' default category
+def consolidate_travel_categories():
+    db = SessionLocal()
+    try:
+        travel = db.query(ExpenseCategory).filter(
+            ExpenseCategory.is_default == True,
+            text("LOWER(name) = 'travel & commute'")
+        ).first()
+        trans = db.query(ExpenseCategory).filter(
+            ExpenseCategory.is_default == True,
+            text("LOWER(name) = 'transportation'")
+        ).first()
+        if travel and trans:
+            db.query(Expense).filter(Expense.category_id == travel.id).update(
+                {Expense.category_id: trans.id}, synchronize_session=False
+            )
+            travel_budgets = db.query(Budget).filter(Budget.category_id == travel.id).all()
+            for tb in travel_budgets:
+                conflict = db.query(Budget).filter(
+                    Budget.user_id == tb.user_id,
+                    Budget.month_year == tb.month_year,
+                    Budget.category_id == trans.id
+                ).first()
+                if conflict:
+                    db.delete(tb)
+                else:
+                    tb.category_id = trans.id
+            db.flush()
+            db.delete(travel)
+            db.commit()
+        elif travel and not trans:
+            travel.name = "Transportation"
+            db.commit()
+    except Exception as e:
+        db.rollback()
+        print(f"Travel category merge note: {e}")
+    finally:
+        db.close()
+
 # Seed default categories if missing
 def seed_default_categories():
     db = SessionLocal()
@@ -57,7 +102,6 @@ def seed_default_categories():
             ("Food & Dining", "utensils", "#f97316"),
             ("Groceries", "shopping-cart", "#16a34a"),
             ("Rent & Housing", "home", "#6366f1"),
-            ("Travel & Commute", "car", "#0284c7"),
             ("Transportation", "car", "#0284c7"),
             ("Utilities & Bills", "zap", "#eab308"),
             ("Gas & Fuel", "fuel", "#ef4444"),
@@ -147,7 +191,7 @@ def seed_demo_data():
         # 1. Personal Expenses for Alex
         personal_items = [
             ("Morning Coffee & Croissant", "280.00", "Food & Dining", days_ago(0, 9), "Blue Tokai"),
-            ("Metro Commute Pass", "650.00", "Travel & Commute", days_ago(1, 10), "Metro Rail"),
+            ("Metro Commute Pass", "650.00", "Transportation", days_ago(1, 10), "Metro Rail"),
             ("Weekly Fresh Groceries", "1450.00", "Groceries", days_ago(2, 18), "Nature's Basket"),
             ("Fiber Broadband Bill", "999.00", "Utilities & Bills", days_ago(3, 11), "ACT Fibernet"),
             ("Weekend Movie Tickets", "520.00", "Entertainment", days_ago(4, 19), "PVR Cinemas"),
@@ -286,15 +330,26 @@ def ensure_db_initialized():
                            AND table_name = 'users'
                            AND column_name = 'email'
                          LIMIT 1) AS email_nullable,
+                        EXISTS(
+                            SELECT 1 FROM information_schema.columns
+                            WHERE table_schema = current_schema()
+                              AND table_name = 'expense_categories'
+                              AND column_name = 'group_id'
+                        ) AS has_cat_group,
+                        NOT EXISTS(
+                            SELECT 1 FROM expense_categories
+                            WHERE is_default = TRUE AND LOWER(name) = 'travel & commute'
+                        ) AS travel_merged,
                         EXISTS(SELECT 1 FROM users WHERE username = 'demo_alex') AS has_demo
                 """)).first()
-                if row and row.email_nullable == "YES" and row.has_demo:
+                if row and row.email_nullable == "YES" and row.has_cat_group and row.travel_merged and row.has_demo:
                     _db_initialized = True
                     return
         except Exception:
             pass
     Base.metadata.create_all(bind=engine)
     ensure_schema_columns()
+    consolidate_travel_categories()
     seed_default_categories()
     seed_demo_data()
     _db_initialized = True

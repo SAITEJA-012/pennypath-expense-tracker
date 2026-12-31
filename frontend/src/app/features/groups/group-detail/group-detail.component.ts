@@ -197,15 +197,15 @@ export class GroupDetailComponent implements OnInit {
       if (id) {
         this.groupId = Number(id);
         this.initialPeriodAutoSelected = false;
+        this.loadCategories();
         this.loadAll();
       }
     });
-
-    this.loadCategories();
   }
 
   loadCategories(selectCatId?: number) {
-    this.expenseService.getCategories().subscribe(cats => {
+    if (!this.groupId) return;
+    this.expenseService.getCategories(this.groupId).subscribe(cats => {
       this.categories = cats;
       if (selectCatId) {
         this.billCategoryId = selectCatId;
@@ -919,7 +919,8 @@ export class GroupDetailComponent implements OnInit {
     this.expenseService.createCategory({
       name: this.newCategoryName.trim(),
       icon: 'receipt',
-      color: this.newCategoryColor
+      color: this.newCategoryColor,
+      group_id: this.groupId
     }).subscribe({
       next: created => {
         this.isSaving = false;

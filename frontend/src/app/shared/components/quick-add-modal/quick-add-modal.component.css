@@ -242,6 +242,58 @@ body.dark .cash-in-btn.active {
   font-size: 0.8rem;
 }
 
+.category-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.add-cat-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 150ms ease;
+}
+
+.add-cat-inline-btn:hover {
+  background: var(--primary-light);
+}
+
+.add-cat-inline-btn .material-symbols-outlined {
+  font-size: 15px;
+}
+
+.new-cat-inline-box {
+  background: var(--bg-hover);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+
+.new-cat-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.new-cat-scope-hint {
+  display: block;
+  font-size: 0.725rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
 .mb-0 { margin-bottom: 0; }
 .mb-2 { margin-bottom: 8px; }
 .mb-3 { margin-bottom: 12px; }

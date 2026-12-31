@@ -7,6 +7,7 @@ export interface ExpenseCategory {
   color: string;
   is_default: boolean;
   created_by_id?: number;
+  group_id?: number | null;
 }
 
 export interface ExpenseSplit {

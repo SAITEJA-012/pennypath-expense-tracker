@@ -13,15 +13,18 @@ export class ExpenseService {
 
   constructor(private http: HttpClient) {}
 
-  getCategories(): Observable<ExpenseCategory[]> {
+  getCategories(groupId?: number | null): Observable<ExpenseCategory[]> {
+    let params = new HttpParams();
+    if (groupId) params = params.set('group_id', groupId);
+    const scopeKey = groupId ? `group:${groupId}` : 'personal';
     return withSwrCache(
-      'expenses:categories',
-      this.http.get<ExpenseCategory[]>(`${this.apiUrl}/categories`),
+      `expenses:categories:${scopeKey}`,
+      this.http.get<ExpenseCategory[]>(`${this.apiUrl}/categories`, { params }),
       300_000
     );
   }
 
-  createCategory(payload: { name: string; icon?: string; color?: string }): Observable<ExpenseCategory> {
+  createCategory(payload: { name: string; icon?: string; color?: string; group_id?: number | null }): Observable<ExpenseCategory> {
     return this.http.post<ExpenseCategory>(`${this.apiUrl}/categories`, payload).pipe(
       tap(() => invalidateCache('expenses:', 'analytics:', 'ai:'))
     );

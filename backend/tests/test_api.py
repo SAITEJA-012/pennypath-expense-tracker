@@ -261,5 +261,80 @@ def test_dashboard_and_ai_insights(client):
     assert len(ins["budget_recommendations"]) >= 1
 
 
+def test_category_scoping_personal_and_group(client):
+    # User 1 & User 2 register
+    u1_tok = client.post("/api/auth/register", json={
+        "email": "catu1@example.com",
+        "username": "catu1",
+        "full_name": "Cat User 1",
+        "password": "Password123!"
+    }).json()["access_token"]
+    u2_tok = client.post("/api/auth/register", json={
+        "email": "catu2@example.com",
+        "username": "catu2",
+        "full_name": "Cat User 2",
+        "password": "Password123!"
+    }).json()["access_token"]
+    h1 = {"Authorization": f"Bearer {u1_tok}"}
+    h2 = {"Authorization": f"Bearer {u2_tok}"}
+
+    # Default categories have single Transportation (no Travel & Commute duplicate)
+    defaults = [c["name"] for c in client.get("/api/expenses/categories", headers=h1).json()]
+    assert "Transportation" in defaults
+    assert "Travel & Commute" not in defaults
+
+    # User 1 creates a personal category -> visible to User 1 personal only, NOT User 2
+    r_pcat = client.post("/api/expenses/categories", json={
+        "name": "U1 Personal Hobby",
+        "color": "#10b981"
+    }, headers=h1)
+    assert r_pcat.status_code == 201
+    pcat_id = r_pcat.json()["id"]
+    assert r_pcat.json()["group_id"] is None
+
+    u1_personal_names = [c["name"] for c in client.get("/api/expenses/categories", headers=h1).json()]
+    u2_personal_names = [c["name"] for c in client.get("/api/expenses/categories", headers=h2).json()]
+    assert "U1 Personal Hobby" in u1_personal_names
+    assert "U1 Personal Hobby" not in u2_personal_names
+
+    # User 1 creates Group 1 & Group 2, adds a custom category in Group 1
+    g1 = client.post("/api/groups", json={"name": "Group One"}, headers=h1).json()
+    g2 = client.post("/api/groups", json={"name": "Group Two"}, headers=h1).json()
+
+    r_gcat = client.post("/api/expenses/categories", json={
+        "name": "Group1 Cleaning",
+        "group_id": g1["id"]
+    }, headers=h1)
+    assert r_gcat.status_code == 201
+    gcat_id = r_gcat.json()["id"]
+    assert r_gcat.json()["group_id"] == g1["id"]
+
+    # Group1 category appears in Group 1 ONLY (not Group 2 and not personal)
+    g1_cats = [c["name"] for c in client.get(f"/api/expenses/categories?group_id={g1['id']}", headers=h1).json()]
+    g2_cats = [c["name"] for c in client.get(f"/api/expenses/categories?group_id={g2['id']}", headers=h1).json()]
+    u1_personal_after = [c["name"] for c in client.get("/api/expenses/categories", headers=h1).json()]
+    assert "Group1 Cleaning" in g1_cats
+    assert "U1 Personal Hobby" not in g1_cats
+    assert "Group1 Cleaning" not in g2_cats
+    assert "Group1 Cleaning" not in u1_personal_after
+
+    # Cross-scope expense creation with Group1 category in personal/Group2 is rejected
+    r_bad = client.post("/api/expenses", json={
+        "title": "Bad Cross Scope",
+        "amount": 100.0,
+        "category_id": gcat_id
+    }, headers=h1)
+    assert r_bad.status_code == 403
+
+    # Using U1 Personal Hobby for U2 personal expense is rejected
+    r_bad2 = client.post("/api/expenses", json={
+        "title": "Steal Personal Cat",
+        "amount": 50.0,
+        "category_id": pcat_id
+    }, headers=h2)
+    assert r_bad2.status_code == 403
+
+
+
 
 

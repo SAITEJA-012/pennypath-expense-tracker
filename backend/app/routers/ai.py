@@ -36,7 +36,10 @@ def parse_expense_text(
     current_user: User = Depends(get_current_user)
 ):
     categories = db.query(ExpenseCategory).filter(
-        or_(ExpenseCategory.is_default == True, ExpenseCategory.created_by_id == current_user.id)
+        or_(
+            ExpenseCategory.is_default == True,
+            (ExpenseCategory.created_by_id == current_user.id) & (ExpenseCategory.group_id.is_(None))
+        )
     ).all()
     user_groups = (
         db.query(Group)
@@ -53,7 +56,10 @@ def categorize(
     current_user: User = Depends(get_current_user)
 ):
     categories = db.query(ExpenseCategory).filter(
-        or_(ExpenseCategory.is_default == True, ExpenseCategory.created_by_id == current_user.id)
+        or_(
+            ExpenseCategory.is_default == True,
+            (ExpenseCategory.created_by_id == current_user.id) & (ExpenseCategory.group_id.is_(None))
+        )
     ).all()
     return categorize_expense(req.title, req.merchant, categories)
 
@@ -86,7 +92,10 @@ def parse_receipt_text_route(
     current_user: User = Depends(get_current_user)
 ):
     categories = db.query(ExpenseCategory).filter(
-        or_(ExpenseCategory.is_default == True, ExpenseCategory.created_by_id == current_user.id)
+        or_(
+            ExpenseCategory.is_default == True,
+            (ExpenseCategory.created_by_id == current_user.id) & (ExpenseCategory.group_id.is_(None))
+        )
     ).all()
     return parse_receipt_text(req.text, categories)
 
@@ -97,7 +106,10 @@ async def scan_receipt_route(
     current_user: User = Depends(get_current_user)
 ):
     categories = db.query(ExpenseCategory).filter(
-        or_(ExpenseCategory.is_default == True, ExpenseCategory.created_by_id == current_user.id)
+        or_(
+            ExpenseCategory.is_default == True,
+            (ExpenseCategory.created_by_id == current_user.id) & (ExpenseCategory.group_id.is_(None))
+        )
     ).all()
 
     image_bytes = await file.read()
