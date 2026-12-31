@@ -51,6 +51,11 @@ export class QuickAddModalComponent implements OnInit {
   duplicateWarning = '';
   showNewCategoryForm = false;
   newCategoryName = '';
+  newCategoryColor = '#10b981';
+  readonly categoryColorOptions = [
+    '#10b981', '#0284c7', '#6366f1', '#f97316',
+    '#ec4899', '#eab308', '#8b5cf6', '#ef4444'
+  ];
   isCreatingCategory = false;
 
   ngOnInit() {
@@ -63,13 +68,20 @@ export class QuickAddModalComponent implements OnInit {
     this.groupService.getGroups().subscribe(grps => this.groups = grps);
   }
 
-  private loadScopedCategories(selectId?: number) {
-    this.expenseService.getCategories(this.groupId).subscribe(cats => {
-      this.categories = cats;
-      if (selectId) {
-        this.categoryId = selectId;
-      } else if (!this.categoryId || !cats.some(c => c.id === this.categoryId)) {
-        this.updateDefaultCategory();
+  private loadScopedCategories(selectId?: number, retried: boolean = false) {
+    this.expenseService.getCategories(this.groupId).subscribe({
+      next: cats => {
+        this.categories = cats;
+        if (selectId) {
+          this.categoryId = selectId;
+        } else if (!this.categoryId || !cats.some(c => c.id === this.categoryId)) {
+          this.updateDefaultCategory();
+        }
+      },
+      error: () => {
+        if (!retried) {
+          setTimeout(() => this.loadScopedCategories(selectId, true), 800);
+        }
       }
     });
   }
@@ -77,6 +89,7 @@ export class QuickAddModalComponent implements OnInit {
   toggleNewCategoryForm() {
     this.showNewCategoryForm = !this.showNewCategoryForm;
     this.newCategoryName = '';
+    this.newCategoryColor = '#10b981';
     this.errorMessage = '';
   }
 
@@ -91,7 +104,7 @@ export class QuickAddModalComponent implements OnInit {
     this.expenseService.createCategory({
       name,
       icon: 'receipt',
-      color: '#10b981',
+      color: this.newCategoryColor,
       group_id: this.groupId || null
     }).subscribe({
       next: created => {

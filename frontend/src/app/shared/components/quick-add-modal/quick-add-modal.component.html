@@ -83,11 +83,10 @@
             <label class="form-label mb-0">Category *</label>
             <button
               type="button"
-              class="add-cat-inline-btn"
+              class="inline-add-link"
               (click)="toggleNewCategoryForm()"
               >
-              <span class="material-symbols-outlined">{{ showNewCategoryForm ? 'close' : 'add' }}</span>
-              <span>{{ showNewCategoryForm ? 'Cancel' : 'New Category' }}</span>
+              + Add New Category
             </button>
           </div>
           <select class="form-select" [(ngModel)]="categoryId">
@@ -102,32 +101,6 @@
           <input type="date" class="form-input" [(ngModel)]="date" />
         </div>
       </div>
-
-      @if (showNewCategoryForm) {
-        <div class="new-cat-inline-box mb-4">
-          <div class="new-cat-inline-row">
-            <input
-              type="text"
-              class="form-input"
-              placeholder="New category name (e.g. Pet Care, Gym)"
-              [(ngModel)]="newCategoryName"
-              name="newCategoryName"
-              (keyup.enter)="saveNewCategory()"
-              />
-            <button
-              type="button"
-              class="btn btn-primary btn-sm"
-              (click)="saveNewCategory()"
-              [disabled]="isCreatingCategory"
-              >
-              {{ isCreatingCategory ? 'Adding…' : 'Add' }}
-            </button>
-          </div>
-          <span class="new-cat-scope-hint">
-            {{ selectedGroup ? ('Visible only inside group: ' + selectedGroup.name) : 'Personal category — visible only to you' }}
-          </span>
-        </div>
-      }
 
       <div class="form-group">
         <label class="form-label">Group (Optional)</label>
@@ -260,3 +233,61 @@
     </div>
   </div>
 </div>
+
+<!-- Add Custom Category Popup Modal (Matches Sharing UI) -->
+@if (showNewCategoryForm) {
+  <div class="modal-backdrop modal-z-top" (click)="toggleNewCategoryForm()">
+    <div class="modal-dialog modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">{{ selectedGroup ? (selectedGroup.name | uppercase) : 'PERSONAL EXPENSE' }} &bull; ADD CATEGORY</span>
+          <h3>Add Custom Category</h3>
+        </div>
+        <button type="button" class="close-btn" (click)="toggleNewCategoryForm()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted mb-4" style="font-size:0.875rem;">
+          {{ selectedGroup
+            ? ('This category will appear only inside ' + selectedGroup.name + ' alongside the default categories.')
+            : 'This personal category will appear only in your account alongside the default categories.' }}
+        </p>
+        <div class="form-group">
+          <label class="form-label">Category Name *</label>
+          <input
+            type="text"
+            class="form-input"
+            placeholder="e.g. Pet Care, Subscriptions, Maintenance"
+            [(ngModel)]="newCategoryName"
+            name="newCategoryName"
+            (keyup.enter)="saveNewCategory()"
+            />
+        </div>
+        <div class="form-group mb-0">
+          <label class="form-label">Badge Color</label>
+          <div class="cat-color-swatches">
+            @for (col of categoryColorOptions; track col) {
+              <button
+                type="button"
+                class="cat-swatch-dot"
+                [style.backgroundColor]="col"
+                [class.active]="newCategoryColor === col"
+                (click)="newCategoryColor = col"
+              ></button>
+            }
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="toggleNewCategoryForm()">Cancel</button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="saveNewCategory()"
+          [disabled]="isCreatingCategory || !newCategoryName.trim()"
+          >
+          {{ isCreatingCategory ? 'Saving...' : '✓ Save Category' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
