@@ -236,8 +236,26 @@
 }
 
 @media (max-width: 640px) {
-  .scanner-nav-btn,
-  .ai-magic-nav-btn {
+  .search-container {
+    width: auto !important;
+    min-width: 96px;
+  }
+  .navbar-quick-entry {
+    gap: 4px;
+  }
+  .navbar-actions {
+    gap: 4px;
+  }
+  .navbar-actions .btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+  .navbar-actions .btn-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .help-net-btn {
     display: none !important;
   }
 }

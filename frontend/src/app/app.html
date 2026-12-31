@@ -1,7 +1,11 @@
 <!-- Logged-in full layout (For PennyPath Finance Suite: Dashboard, Expenses, Budgets, etc.) -->
 @if (authService.isAuthenticated()) {
   <div class="app-layout" [class.sidebar-collapsed]="sidebarService.collapsed()">
-    <app-sidebar></app-sidebar>
+    <app-sidebar
+      (openAddExpense)="showQuickAddModal = true"
+      (openAiEntry)="showAiModal = true"
+      (openReceiptScanner)="showReceiptScannerModal = true"
+    ></app-sidebar>
     <!-- Mobile Backdrop Overlay (Dark blur when slide-out drawer is open) -->
     @if (sidebarService.mobileOpen()) {
       <div
@@ -74,31 +78,37 @@
 }
 
 <!-- Global Quick Add Expense Modal -->
-@defer (when showQuickAddModal) {
+@defer (when showQuickAddModal; prefetch on idle) {
   @if (showQuickAddModal) {
     <app-quick-add-modal
       (close)="showQuickAddModal = false"
       (expenseCreated)="onExpenseCreated()"
     ></app-quick-add-modal>
   }
+} @loading (minimum 100ms) {
+  <div class="modal-backdrop"><div class="spinner"></div></div>
 }
 
 <!-- Global AI Magic Entry Modal -->
-@defer (when showAiModal) {
+@defer (when showAiModal; prefetch on idle) {
   @if (showAiModal) {
     <app-ai-modal
       (close)="showAiModal = false"
       (expenseCreated)="onExpenseCreated()"
     ></app-ai-modal>
   }
+} @loading (minimum 100ms) {
+  <div class="modal-backdrop"><div class="spinner"></div></div>
 }
 
-<!-- Global Smart Receipt Scanner Modal (Defers tesseract.js OCR chunk until needed) -->
-@defer (when showReceiptScannerModal) {
+<!-- Global Smart Receipt Scanner Modal (Defers tesseract.js OCR chunk until idle/needed) -->
+@defer (when showReceiptScannerModal; prefetch on idle) {
   @if (showReceiptScannerModal) {
     <app-receipt-scanner-modal
       (close)="showReceiptScannerModal = false"
       (expenseCreated)="onExpenseCreated()"
     ></app-receipt-scanner-modal>
   }
+} @loading (minimum 100ms) {
+  <div class="modal-backdrop"><div class="spinner"></div></div>
 }

@@ -25,12 +25,13 @@
   position: fixed;
   width: 360px;
   max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
   background: var(--bg-card, #ffffff);
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: var(--radius-lg, 16px);
   box-shadow: 0 20px 44px -10px rgba(15, 23, 42, 0.32);
   z-index: 10025;
-  overflow: hidden;
+  overflow-y: auto;
   transition: top 0.25s cubic-bezier(0.16, 1, 0.3, 1), left 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 

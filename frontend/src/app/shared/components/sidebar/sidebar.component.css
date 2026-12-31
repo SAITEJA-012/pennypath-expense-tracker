@@ -319,3 +319,34 @@ body.dark .brand-emblem-wrap {
   background: var(--bg-hover);
   border: 1px solid var(--border-color);
 }
+
+.mobile-drawer-quick-actions {
+  display: none;
+}
+
+.nav-action-btn {
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+
+@media (max-width: 1024px) {
+  .main-sidebar:not(.mobile-open) {
+    position: fixed !important;
+    transform: translateX(-100%) !important;
+  }
+  .main-sidebar.mobile-open {
+    position: fixed !important;
+    transform: translateX(0) !important;
+    width: 280px !important;
+  }
+  .mobile-drawer-quick-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 6px;
+  }
+}

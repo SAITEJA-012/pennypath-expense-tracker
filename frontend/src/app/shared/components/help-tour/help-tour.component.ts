@@ -69,18 +69,17 @@ export class HelpTourComponent implements OnDestroy {
   }
 
   private findVisibleElement(selector: string, fallback?: string): HTMLElement | null {
-    if (typeof document === 'undefined') return null;
+    if (typeof document === 'undefined' || typeof window === 'undefined') return null;
+    const isVisible = (el: HTMLElement | null) => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.right > 4 && r.left < window.innerWidth - 4;
+    };
     const primary = document.querySelector(selector) as HTMLElement | null;
-    if (primary) {
-      const r = primary.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) return primary;
-    }
+    if (isVisible(primary)) return primary;
     if (fallback) {
       const fb = document.querySelector(fallback) as HTMLElement | null;
-      if (fb) {
-        const r = fb.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) return fb;
-      }
+      if (isVisible(fb)) return fb;
     }
     return null;
   }
@@ -93,12 +92,12 @@ export class HelpTourComponent implements OnDestroy {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const cardWidth = Math.min(360, vw - 24);
-    const cardHeight = 250;
+    const cardHeight = vw <= 480 ? 290 : 250;
 
     if (!el) {
       this.spotlight.set({ top: 0, left: 0, width: 0, height: 0, visible: false });
       this.cardLeft.set(Math.max(12, Math.round((vw - cardWidth) / 2)));
-      this.cardTop.set(Math.max(76, Math.round((vh - cardHeight) / 2)));
+      this.cardTop.set(Math.max(16, Math.min(vh - cardHeight - 16, Math.round((vh - cardHeight) / 2))));
       return;
     }
 
@@ -136,6 +135,7 @@ export class HelpTourComponent implements OnDestroy {
       if (left < 12) left = 12;
     }
 
+    top = Math.max(12, Math.min(vh - cardHeight - 12, top));
     this.cardTop.set(Math.round(top));
     this.cardLeft.set(Math.round(left));
   }

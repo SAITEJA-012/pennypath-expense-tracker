@@ -1499,34 +1499,32 @@ html.dark .glass-card:hover {
 
 @media (max-width: 440px) {
   .grid-4 {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
   .stat-card {
-    padding: 10px;
-    gap: 8px;
+    padding: 12px 14px;
+    gap: 10px;
   }
   .stat-icon {
-    width: 32px;
-    height: 32px;
-    font-size: 17px;
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
   }
   .stat-label {
-    font-size: 0.65rem;
+    font-size: 0.7rem;
+    white-space: normal;
   }
   .stat-value {
-    font-size: 1rem;
+    font-size: 1.15rem;
   }
   .stat-subtext {
-    font-size: 0.65rem;
+    font-size: 0.725rem;
+    white-space: normal;
   }
 }
 
 @media (max-width: 360px) {
-  .grid-4 {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
   .page-container {
     padding: 14px 12px;
   }

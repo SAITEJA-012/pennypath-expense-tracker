@@ -15,7 +15,7 @@
           class="brand-emblem-img"
           />
       </div>
-      @if (!sidebarService.collapsed()) {
+      @if (!sidebarService.collapsed() || sidebarService.mobileOpen()) {
         <div class="brand-text-wrap">
           <div class="brand-title">
             <span class="brand-penny">Penny</span><span class="brand-path">Path</span>
@@ -38,75 +38,96 @@
 
   <!-- Navigation Links -->
   <nav class="sidebar-nav">
-    @if (!sidebarService.collapsed()) {
+    @if (!sidebarService.collapsed() || sidebarService.mobileOpen()) {
       <div class="nav-section-title">OVERVIEW</div>
     }
-    @if (sidebarService.collapsed()) {
+    @if (sidebarService.collapsed() && !sidebarService.mobileOpen()) {
       <div class="nav-divider"></div>
     }
 
     <a routerLink="/dashboard" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Dashboard">
       <span class="material-symbols-outlined">dashboard</span>
-      @if (!sidebarService.collapsed()) {
+      @if (!sidebarService.collapsed() || sidebarService.mobileOpen()) {
         <span class="nav-label">Dashboard</span>
       }
     </a>
 
     <a routerLink="/expenses" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="My Expenses &amp; Calendar">
       <span class="material-symbols-outlined">receipt_long</span>
-      @if (!sidebarService.collapsed()) {
+      @if (!sidebarService.collapsed() || sidebarService.mobileOpen()) {
         <span class="nav-label">My Expenses</span>
       }
     </a>
 
-    @if (!sidebarService.collapsed()) {
+    @if (!sidebarService.collapsed() || sidebarService.mobileOpen()) {
       <div class="nav-section-title">COLLABORATION</div>
     }
-    @if (sidebarService.collapsed()) {
+    @if (sidebarService.collapsed() && !sidebarService.mobileOpen()) {
       <div class="nav-divider"></div>
     }
 
     <a routerLink="/groups" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Sharing (Rooms & Trips)">
       <span class="material-symbols-outlined">groups</span>
-      @if (!sidebarService.collapsed()) {
+      @if (!sidebarService.collapsed() || sidebarService.mobileOpen()) {
         <span class="nav-label">Sharing</span>
       }
     </a>
 
     <a routerLink="/settlements" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Settlements">
       <span class="material-symbols-outlined">payments</span>
-      @if (!sidebarService.collapsed()) {
+      @if (!sidebarService.collapsed() || sidebarService.mobileOpen()) {
         <span class="nav-label">Settlements</span>
       }
     </a>
 
-    @if (!sidebarService.collapsed()) {
+    @if (!sidebarService.collapsed() || sidebarService.mobileOpen()) {
       <div class="nav-section-title">PLANNING & INSIGHTS</div>
     }
-    @if (sidebarService.collapsed()) {
+    @if (sidebarService.collapsed() && !sidebarService.mobileOpen()) {
       <div class="nav-divider"></div>
     }
 
     <a routerLink="/budgets" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Budgets">
       <span class="material-symbols-outlined">savings</span>
-      @if (!sidebarService.collapsed()) {
+      @if (!sidebarService.collapsed() || sidebarService.mobileOpen()) {
         <span class="nav-label">Budgets</span>
       }
     </a>
 
     <a routerLink="/analytics" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Reports & Analytics">
       <span class="material-symbols-outlined">analytics</span>
-      @if (!sidebarService.collapsed()) {
+      @if (!sidebarService.collapsed() || sidebarService.mobileOpen()) {
         <span class="nav-label">Reports & Analytics</span>
       }
     </a>
 
     <a routerLink="/profile" routerLinkActive="active" class="nav-item" (click)="onNavClick()" title="Profile & Settings">
       <span class="material-symbols-outlined">manage_accounts</span>
-      @if (!sidebarService.collapsed()) {
+      @if (!sidebarService.collapsed() || sidebarService.mobileOpen()) {
         <span class="nav-label">Profile & Settings</span>
       }
     </a>
+
+    <!-- Mobile Quick Actions (visible inside drawer on <= 640px screens) -->
+    <div class="mobile-drawer-quick-actions">
+      <div class="nav-section-title">QUICK ACTIONS</div>
+      <button type="button" class="nav-item nav-action-btn" (click)="triggerQuickAction('scan')">
+        <span class="material-symbols-outlined">document_scanner</span>
+        <span class="nav-label">Scan Bill</span>
+      </button>
+      <button type="button" class="nav-item nav-action-btn" (click)="triggerQuickAction('ai')">
+        <span class="material-symbols-outlined">auto_awesome</span>
+        <span class="nav-label">AI Magic Entry</span>
+      </button>
+      <button type="button" class="nav-item nav-action-btn" (click)="triggerQuickAction('add')">
+        <span class="material-symbols-outlined">add_circle</span>
+        <span class="nav-label">Add Expense</span>
+      </button>
+      <button type="button" class="nav-item nav-action-btn" (click)="triggerQuickAction('help')">
+        <span class="material-symbols-outlined">help</span>
+        <span class="nav-label">Help Net Guide</span>
+      </button>
+    </div>
   </nav>
 
   <!-- User info card & Logout in Footer -->
@@ -116,7 +137,7 @@
         <div class="user-avatar" [title]="user.full_name">
           {{ user.full_name ? user.full_name[0].toUpperCase() : 'U' }}
         </div>
-        @if (!sidebarService.collapsed()) {
+        @if (!sidebarService.collapsed() || sidebarService.mobileOpen()) {
           <div class="user-details">
             <span class="user-name">{{ user.full_name }}</span>
             <span class="user-status-text">
