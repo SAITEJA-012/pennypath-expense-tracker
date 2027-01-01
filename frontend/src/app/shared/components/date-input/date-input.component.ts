@@ -187,13 +187,15 @@ interface CalendarCell {
     .calendar-popover {
       position: fixed;
       z-index: 3000;
-      width: 272px;
+      width: 260px;
       max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-lg, 12px);
       box-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.08);
-      padding: 12px;
+      padding: 9px 10px;
       user-select: none;
       animation: calFadeIn 130ms cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -212,22 +214,22 @@ interface CalendarCell {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 10px;
+      gap: 4px;
+      margin-bottom: 6px;
     }
     .cal-month-year {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
     }
     .cal-select {
       border: 1px solid transparent;
       background: transparent;
       color: var(--text-main);
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       font-weight: 700;
       font-family: inherit;
-      padding: 4px 6px;
+      padding: 3px 4px;
       border-radius: var(--radius-sm, 6px);
       cursor: pointer;
       transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -242,8 +244,8 @@ interface CalendarCell {
       gap: 2px;
     }
     .cal-nav-btn {
-      width: 28px;
-      height: 28px;
+      width: 24px;
+      height: 24px;
       border: none;
       background: transparent;
       color: var(--text-muted);
@@ -260,33 +262,33 @@ interface CalendarCell {
       color: var(--text-main);
     }
     .cal-nav-btn .material-symbols-outlined {
-      font-size: 18px;
+      font-size: 16px;
     }
 
     .cal-weekdays {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
       text-align: center;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
     .cal-weekdays span {
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       font-weight: 700;
       color: var(--text-muted);
-      padding: 4px 0;
+      padding: 2px 0;
     }
 
     .cal-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 2px;
+      gap: 1px;
     }
     .cal-day {
-      height: 32px;
+      height: 26px;
       border: none;
       background: transparent;
       color: var(--text-main);
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 500;
       font-variant-numeric: tabular-nums;
       border-radius: var(--radius-sm, 6px);
@@ -318,16 +320,16 @@ interface CalendarCell {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-top: 10px;
-      padding-top: 8px;
+      margin-top: 6px;
+      padding-top: 6px;
       border-top: 1px solid var(--border-light);
     }
     .cal-footer-btn {
       border: none;
       background: transparent;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 600;
-      padding: 4px 8px;
+      padding: 3px 8px;
       border-radius: var(--radius-sm, 6px);
       cursor: pointer;
       transition: background-color 0.15s ease;
@@ -588,8 +590,8 @@ export class DateInputComponent implements ControlValueAccessor {
     const wrap = this.wrapRef?.nativeElement;
     if (!wrap || typeof window === 'undefined') return;
     const rect = wrap.getBoundingClientRect();
-    const popoverWidth = Math.min(Math.max(Math.round(rect.width), 252), 276, window.innerWidth - 24);
-    const estimatedHeight = 312;
+    const popoverWidth = Math.min(Math.max(Math.round(rect.width), 236), 260, window.innerWidth - 24);
+    const estimatedHeight = this.calendarCells.length > 35 ? 276 : 248;
 
     // Align directly under the date bar (clamped so it stays inside the viewport/modal)
     let left = rect.left;
@@ -598,9 +600,14 @@ export class DateInputComponent implements ControlValueAccessor {
     }
     left = Math.max(12, Math.min(left, window.innerWidth - popoverWidth - 12));
 
-    let top = rect.bottom + 6;
-    if (top + estimatedHeight > window.innerHeight - 12 && rect.top - estimatedHeight - 6 >= 12) {
-      top = rect.top - estimatedHeight - 6;
+    let top = rect.bottom + 5;
+    if (top + estimatedHeight > window.innerHeight - 12) {
+      const aboveTop = rect.top - estimatedHeight - 5;
+      if (aboveTop >= 12) {
+        top = aboveTop;
+      } else {
+        top = Math.max(12, window.innerHeight - estimatedHeight - 12);
+      }
     }
 
     this.popoverStyle = {
@@ -665,10 +672,11 @@ export class DateInputComponent implements ControlValueAccessor {
       });
     }
 
+    const totalCells = firstDayOfWeek + daysInMonth > 35 ? 42 : 35;
     const nextMonth = this.viewMonth === 11 ? 0 : this.viewMonth + 1;
     const nextYear = this.viewMonth === 11 ? this.viewYear + 1 : this.viewYear;
     let nextDay = 1;
-    while (cells.length < 42) {
+    while (cells.length < totalCells) {
       const iso = `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}-${String(nextDay).padStart(2, '0')}`;
       cells.push({
         day: nextDay,
