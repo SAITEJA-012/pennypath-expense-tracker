@@ -451,7 +451,7 @@ def export_expenses_csv(
             e.title,
             float(e.amount),
             e.currency,
-            e.date.strftime("%Y-%m-%d %H:%M"),
+            e.date.strftime("%d/%m/%Y %H:%M"),
             e.category.name if e.category else "",
             e.payer.full_name if e.payer else "",
             e.merchant or "",
@@ -463,5 +463,5 @@ def export_expenses_csv(
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename=expenses_{datetime.now().strftime('%Y%m%d')}.csv"}
+        headers={"Content-Disposition": f"attachment; filename=expenses_{datetime.now().strftime('%d-%m-%Y')}.csv"}
     )

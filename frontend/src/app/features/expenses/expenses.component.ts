@@ -163,7 +163,7 @@ export class ExpensesComponent implements OnInit {
     const lastDay = new Date(year, month + 1, 0);
 
     const pad = (n: number) => n < 10 ? '0' + n : '' + n;
-    const format = (d: Date) => `${pad(d.getDate())}-${d.toLocaleString('default', { month: 'short' })}-${d.getFullYear()}`;
+    const format = (d: Date) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 
     return `< ${format(firstDay)} -> ${format(lastDay)} >`;
   }
@@ -645,7 +645,7 @@ export class ExpensesComponent implements OnInit {
 
       groups.push({
         dateString: k,
-        formattedDate: dObj.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }),
+        formattedDate: `${dObj.toLocaleDateString('en-GB', { weekday: 'short' })}, ${String(dObj.getDate()).padStart(2, '0')}/${String(dObj.getMonth() + 1).padStart(2, '0')}/${dObj.getFullYear()}`,
         totalIn,
         totalOut,
         items
@@ -879,8 +879,11 @@ export class ExpensesComponent implements OnInit {
       .filter(d => d.isCurrentMonth && d.transactions.length > 0)
       .forEach(d => {
         d.transactions.forEach(t => {
+          const displayDate = /^\d{4}-\d{2}-\d{2}$/.test(d.dateString)
+            ? d.dateString.split('-').reverse().join('/')
+            : d.dateString;
           csvRows.push([
-            `"${d.dateString}"`,
+            `"${displayDate}"`,
             `"${t.type === 'IN' ? 'Cash In' : 'Cash Out'}"`,
             `"${t.title.replace(/"/g, '""')}"`,
             `"${(t.categoryName || '').replace(/"/g, '""')}"`,

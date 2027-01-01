@@ -13,7 +13,7 @@
               <p class="banner-subtitle">
                 <span class="material-symbols-outlined font-sm">location_on</span>
                 {{ trip.destination || 'Unspecified destination' }} &bull;
-                {{ trip.start_date | date:'mediumDate' }} — {{ trip.end_date ? (trip.end_date | date:'mediumDate') : 'Ongoing' }}
+                {{ trip.start_date | date:'dd/MM/yyyy' }} — {{ trip.end_date ? (trip.end_date | date:'dd/MM/yyyy') : 'Ongoing' }}
               </p>
             </div>
           </div>
@@ -186,7 +186,7 @@
                       }
                     </td>
                     <td><span class="badge badge-teal">{{ e.category?.name }}</span></td>
-                    <td>{{ e.date | date:'mediumDate' }}</td>
+                    <td>{{ e.date | date:'dd/MM/yyyy' }}</td>
                     <td><strong>{{ e.payer?.full_name }}</strong></td>
                     <td class="text-right font-bold">₹{{ e.amount | number:'1.2-2' }}</td>
                     <td class="text-center">
@@ -229,7 +229,7 @@
                   <tr>
                     <td><strong>{{ p.user.full_name }}</strong></td>
                     <td>{{ p.user.email }}</td>
-                    <td>{{ p.joined_at | date:'mediumDate' }}</td>
+                    <td>{{ p.joined_at | date:'dd/MM/yyyy' }}</td>
                   </tr>
                 }
               </tbody>

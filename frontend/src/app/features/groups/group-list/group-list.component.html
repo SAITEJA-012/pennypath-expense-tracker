@@ -118,7 +118,7 @@
             </div>
           </div>
           <div class="card-footer group-footer">
-            <span class="date-text">Created {{ g.created_at | date:'mediumDate' }}</span>
+            <span class="date-text">Created {{ g.created_at | date:'dd/MM/yyyy' }}</span>
             <a [routerLink]="['/groups', g.id]" (click)="$event.stopPropagation()" class="btn btn-sm btn-outline-primary">
               <span>Open Workspace</span>
               <span class="material-symbols-outlined font-sm">arrow_forward</span>

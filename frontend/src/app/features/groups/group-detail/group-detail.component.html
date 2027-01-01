@@ -421,7 +421,7 @@
                 <tbody>
                   @for (e of paginatedExpenses; track e) {
                     <tr>
-                      <td class="whitespace-nowrap">{{ e.date | date:'dd MMM yyyy' }}</td>
+                      <td class="whitespace-nowrap">{{ e.date | date:'dd/MM/yyyy' }}</td>
                       <td>
                         <span class="font-bold text-main">{{ e.title }}</span>
                         @if (e.notes || e.merchant) {
@@ -543,7 +543,7 @@
                           {{ m.role | titlecase }}
                         </span>
                       </td>
-                      <td>{{ m.joined_at | date:'mediumDate' }}</td>
+                      <td>{{ m.joined_at | date:'dd/MM/yyyy' }}</td>
                       @if (isAdmin) {
                         <td class="text-center">
                           @if (m.user_id !== authService.currentUser()?.id) {
@@ -583,7 +583,7 @@
                   <div class="timeline-item">
                     <div class="timeline-dot"></div>
                     <div class="timeline-content">
-                      <span class="timeline-date">{{ a.created_at | date:'short' }}</span>
+                      <span class="timeline-date">{{ a.created_at | date:'dd/MM/yyyy, HH:mm' }}</span>
                       <p class="timeline-text">
                         <strong>{{ a.user_name }}:</strong> {{ a.details }}
                       </p>
@@ -624,7 +624,7 @@
             <div class="form-row">
               <div class="form-group flex-1">
                 <label class="form-label">Date *</label>
-                <input type="date" class="form-input" [(ngModel)]="billDate" />
+                <app-date-input [(ngModel)]="billDate"></app-date-input>
               </div>
               <div class="form-group flex-1">
                 <label class="form-label">Total Bill Amount (₹ INR) *</label>
@@ -1078,7 +1078,7 @@
                 <tbody>
                   @for (bill of categoryDetailBills; track bill) {
                     <tr>
-                      <td>{{ bill.date | date:'dd MMM yyyy' }}</td>
+                      <td>{{ bill.date | date:'dd/MM/yyyy' }}</td>
                       <td class="font-bold">{{ bill.title }}</td>
                       <td>{{ bill.payer?.full_name }}</td>
                       <td><span class="split-with-pill">{{ getSplitWithLabel(bill) }}</span></td>

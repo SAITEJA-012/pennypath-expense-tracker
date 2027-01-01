@@ -1,180 +1,120 @@
-# PennyPath: Smart Expense Management Application
+# PennyPath — Personal & Shared Expense Tracker
 
-PennyPath is a modern full-stack web application designed for personal finance tracking and collaborative group/trip expense management. It features automated split calculation engines, debt settlement optimization (Min-Cash-Flow algorithm), and an offline-first AI natural language entry assistant.
+**Live Application:** [https://pennypath-et.vercel.app](https://pennypath-et.vercel.app)
 
----
-
-## 🌟 Key Features
-
-1. **Individual Expense Tracking:**
-   - Record personal expenses with category, merchant, date, receipt uploads, and notes.
-   - Set category limits and overall monthly budgets with alert thresholds.
-   - Filter transactions by date range, category, and merchant.
-   - One-click CSV export of transaction history.
-
-2. **Group Expense Collaboration:**
-   - Create groups for roommates, events, or trips with unique 8-character invite codes.
-   - Invite friends using codes or member lookups.
-   - Live member contribution and balance tracking.
-
-3. **Trip Management:**
-   - Plan vacations and road trips with destinations, start/end dates, and overall budget caps.
-   - Dynamic budget progress tracking and spending evolution.
-
-4. **Split & Settlement Engine:**
-   - **4 Split Methods:**
-     - **Equally**: Penny-accurate rounding guaranteed ($\sum \text{splits} == \text{total}$).
-     - **Exact Amounts**: Explicit sums per member.
-     - **Percentages**: Proportional division strictly summing to 100%.
-     - **Shares / Weights**: Weight allocations based on contribution units.
-   - **Debt Simplification Algorithm**:
-     - Greedy Min-Cash-Flow minimization to reduce the number of cash transactions between group members.
-     - Record confirmed settlement payments (UPI, Cash, Bank Transfer) with receipt reference.
-
-5. **AI & Smart Financial Assistant:**
-   - **Natural Language Parsing**: Convert sentences like *"Spent ₹450 on dinner yesterday at KFC"* directly into structured expenses.
-   - **Smart Auto-Categorization**: Merchant and title keyword heuristic classification.
-   - **Spending Insights**: Month-over-month pace alerts, top category detection, and health score (1–100).
-   - **Duplicate Detection**: Flags potential double entries made within a 24-hour window.
-   - **Offline-First Non-AI Fallback**: Functions 100% reliably out of the box with zero external API key requirements.
+PennyPath is a full-stack personal finance and group expense-splitting web application built with **Angular 22**, **FastAPI**, **SQLAlchemy**, **PostgreSQL (Neon)**, and **Vercel Serverless**. Track private personal cash flows, split shared bills with roommates or groups, generate filtered reports, scan paper receipts, and log transactions in plain English.
 
 ---
 
-## 🛠️ Technology Stack
+## Key Features
 
-- **Frontend:** Angular 20, TypeScript, Angular Material / CDK, Chart.js, HTML5, Responsive Light Theme.
-- **Backend:** Python 3.13, FastAPI, SQLAlchemy 2.0 ORM, Pydantic v2, PyJWT, Bcrypt password hashing.
-- **Database:** SQLite (for zero-configuration local development out-of-the-box) & PostgreSQL (for production).
-- **Testing:** Pytest, HTTPX TestClient, full test suites covering split math, debt simplification, and REST APIs.
+### Personal Finance & Effective Spend Accounting
+- **My Expenses Hub:** Interactive monthly Calendar view, Daily CashBook Ledger, and full Table view with search, filtering, and PDF/CSV export.
+- **Cash In & Cash Out Logging:** Record personal income or expenses in `INR (₹)`, attach receipt images, and see your real-time remaining budget.
+- **True Personal Accounting:** **My Expenses**, **Dashboard**, and **Individual Reports** calculate *effective personal spend* (`Personal expenses + Your split share from group bills`) so you always see what you actually owe or spent.
+
+### Sharing Hub & Debt Simplification
+- **Shared Rooms & Groups:** Create sharing groups, manage member slots, invite roommates, and track shared category totals and per-member balances.
+- **Flexible Split Modes:** Split shared bills by **Equal**, **Exact (`₹`)**, **Percentage (`%`)**, or **Shares** across selected members.
+- **Edit & Audit History:** Bill creators/payers can edit or delete shared bills, and every change is logged in the group activity feed.
+- **Peer-to-Peer Settlements:** Minimum-transfer debt simplification shows only balances involving the logged-in user and supports recording settlements with screenshot proofs.
+
+### Scoped Categories & Custom Category Picker
+- **Personal vs. Group Isolation:** Custom categories created from **Add Expense** (personal) are private to your account, while categories created inside a group are scoped exclusively to that group.
+- **Inline `+ Add New Category`:** Create categories with custom names and color swatches directly from both the **Add Expense** modal and group **Enter New Shared Bill** modal.
+
+### AI Tools & Receipt Scanning
+- **AI Magic Entry:** Parse natural language sentences such as *"Paid ₹500 at Biryani for group apartment"* or *"Spent ₹450 on dinner yesterday at KFC"*, detect personal vs. group scope with a scope selector (LOV), and confirm before saving.
+- **Smart Receipt Scanner:** On-device OCR (`Tesseract.js`) and server receipt parser extract merchant, total amount, `DD/MM/YYYY` date, and suggested category from uploaded bills or camera photos.
+
+### Analytics, Budgets & Reports
+- **Budgets & Smart Recommendations:** Set category and monthly budgets with progress alerts and one-click Apply or Dismiss (`✕`) smart recommendations.
+- **Reports & Analytics:** Switch between **Individual** and **Group** report scopes, filter by **Particular Date**, **Custom Range**, or presets (`1M`, `3M`, `6M`, `1Y`, `ALL`), inspect interactive Chart.js visualizations, and export CSV reports with standardized `DD/MM/YYYY` dates.
+
+### UI/UX, Themes & Onboarding
+- **Emerald Fintech Design System:** Clean Tailwind CSS v4 + custom design tokens with **Emerald** as the default theme and an optional **Theme Configurator** (primary palette, surface mode, Aura/Lara/Nora presets).
+- **Mobile-Responsive Experience:** Slide-out navigation drawer, responsive summary cards, stacked mobile transaction cards, and quick-action bar.
+- **Interactive Onboarding & Help Guide:** First-time guided tour highlighting key workflows plus an in-app Help Guide.
+- **Optional Email & Welcome Notifications:** Email is optional at sign-up (can be added/updated anytime in **Profile & Settings**); when provided, new accounts receive a welcome email via **Resend API** or **SMTP**.
 
 ---
 
-## 🚀 Quick Start Guide
+## Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend** | Angular 22 (`22.3.4`), TypeScript, Tailwind CSS v4, Chart.js, Tesseract.js, Material Symbols |
+| **Backend** | FastAPI (Python 3.12), SQLAlchemy, Pydantic v2, PyJWT, Passlib/bcrypt |
+| **Database** | PostgreSQL (`psycopg` v3 on Neon DB in production) / SQLite (zero-config local dev) |
+| **Deployment** | Vercel (`sin1` region) — Static Angular SPA + Python Serverless `/api/*` via `api/index.py` |
+| **Email (Optional)** | Resend HTTPS API or SMTP (`smtp.gmail.com`) |
+
+---
+
+## Quick Demo Accounts
+
+No sign-up is required to explore the app — click **Try Demo User (Alex Rivera)** or switch roommates directly from the login page at [https://pennypath-et.vercel.app](https://pennypath-et.vercel.app):
+
+- **Alex Rivera:** `demo_alex` / `Demo@1234`
+- **Priya Sharma:** `demo_priya` / `Demo@1234`
+- **Rohan Verma:** `demo_rohan` / `Demo@1234`
+
+---
+
+## Local Development Setup
 
 ### Prerequisites
-- Node.js (v20+ recommended)
-- Python 3.10+ (Python 3.13 tested)
+- **Node.js** `22.x` or `24.x` (`npm` included)
+- **Python** `3.11+`
 
-### 1. Backend Setup
-
+### 1. Clone & Configure Environment (Optional)
 ```bash
-# Navigate to backend directory
+git clone https://github.com/SAITEJA-012/pennypath-expense-tracker.git
+cd pennypath-expense-tracker
+cp .env.example backend/.env
+```
+By default, local development requires no external services and uses `backend/pennypath.db` (SQLite), auto-creating tables and seeding demo data on startup.
+
+### 2. Start Backend (`http://127.0.0.1:8000`)
+```bash
 cd backend
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# macOS/Linux:
+# source venv/bin/activate
 
-# Create and activate Python virtual environment
-py -m venv venv
-venv\Scripts\activate       # On Windows
-# source venv/bin/activate  # On macOS/Linux
-
-# Install dependencies
 pip install -r requirements.txt
-
-# Run seed script to populate sample users, groups, trips, and expenses
-python seeds/seed_data.py
-
-# Start the FastAPI backend server (runs on http://localhost:8000)
 uvicorn app.main:app --reload --port 8000
 ```
+- Interactive Swagger API docs: `http://127.0.0.1:8000/docs`
 
-> **Interactive API Documentation (Swagger UI):**
-> Once started, visit `http://localhost:8000/docs` to test all endpoints interactively.
-
-### 2. Frontend Setup
-
+### 3. Start Frontend (`http://127.0.0.1:4200`)
 ```bash
-# In a new terminal, navigate to frontend directory
 cd frontend
-
-# Install npm dependencies
 npm install
-
-# Start the Angular development server (runs on http://localhost:4200)
 npm start
 ```
-
-Open your browser and navigate to `http://localhost:4200`.
-
----
-
-## 👥 Demo Accounts (Pre-Seeded)
-
-The database seed script provides 5 ready-to-use demo accounts:
-
-| Username | Email | Password | Role in Demo Trip |
-| :--- | :--- | :--- | :--- |
-| **alice** | `alice@example.com` | `Password123!` | Group Admin (Paid Accommodation ₹5,000) |
-| **bob** | `bob@example.com` | `Password123!` | Member (Paid Food ₹2,000) |
-| **charlie** | `charlie@example.com` | `Password123!` | Member (Paid Transport ₹1,500) |
-| **david** | `david@example.com` | `Password123!` | Member (Paid Watersports ₹3,000) |
-| **emma** | `emma@example.com` | `Password123!` | Member |
+The Angular dev server (`proxy.conf.json`) automatically proxies `/api/*` requests to `http://127.0.0.1:8000`.
 
 ---
 
-## 🧪 Running Automated Tests
+## Production Deployment (Vercel + Neon PostgreSQL)
 
-Run the comprehensive pytest suite covering split calculations, penny rounding, min-cash-flow algorithm, and API endpoints:
+The repository is configured via [`vercel.json`](./vercel.json) and [`api/index.py`](./api/index.py) to deploy both the Angular SPA and FastAPI backend in a single Vercel project (`sin1` region):
+
+- **Environment Variables in Vercel:**
+  - `DATABASE_URL` *(required for persistent storage)*: Neon PostgreSQL connection string (`postgresql://...`)
+  - `SECRET_KEY` *(recommended)*: Strong random JWT signing secret
+  - `APP_URL`: `https://pennypath-et.vercel.app`
+  - `EMAIL_FROM` + `RESEND_API_KEY` *(or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`)*: Optional welcome email delivery
+  - `GEMINI_API_KEY`: Optional Gemini enhancement for AI parsing
+
+---
+
+## Running Backend Tests
 
 ```bash
-# In the project root directory
-backend\venv\Scripts\pytest.exe backend\tests -v
-```
-
-Expected result: `10 passed in ~1.8s`.
-
----
-
-## 🐳 Docker Deployment
-
-To launch the full stack (PostgreSQL + FastAPI + Angular + Nginx) with a single command:
-
-```bash
-docker-compose up --build
-```
-
-- Web UI: `http://localhost:4200`
-- API & Docs: `http://localhost:8000/docs`
-- PostgreSQL: `localhost:5432`
-
----
-
-## 📐 Project Structure
-
-```
-├── backend/
-│   ├── app/
-│   │   ├── config.py           # Settings and environment loading
-│   │   ├── database.py         # SQLAlchemy engine and session
-│   │   ├── main.py             # FastAPI app and startup lifecycle
-│   │   ├── models/             # User, Group, Trip, Expense, Settlement, Budget models
-│   │   ├── schemas/            # Pydantic v2 validation models
-│   │   ├── services/           # Auth, Split Engine, Settlement Engine, AI Engine
-│   │   └── routers/            # Auth, Users, Expenses, Groups, Trips, Settlements, etc.
-│   ├── seeds/
-│   │   └── seed_data.py        # Database seed script with Goa trip & personal finances
-│   ├── tests/
-│   │   ├── conftest.py         # Pytest fixtures and test database setup
-│   │   ├── test_splits.py      # Unit tests for 4 split methods and penny rounding
-│   │   ├── test_settlements.py # Min-cash-flow debt simplification tests
-│   │   └── test_api.py         # API integration tests
-│   ├── Dockerfile
-│   └── requirements.txt
-├── frontend/
-│   ├── src/app/
-│   │   ├── core/               # Guards, Interceptors, Models, Services
-│   │   ├── shared/             # Navbar, Sidebar, QuickAddModal, AiModal
-│   │   └── features/
-│   │       ├── auth/           # Login, Register, Forgot Password
-│   │       ├── dashboard/      # Financial Overview & Chart.js visualizations
-│   │       ├── expenses/       # Personal & shared transactions table & filters
-│   │       ├── groups/         # Group directory & group details
-│   │       ├── trips/          # Trip planning & trip dashboards
-│   │       ├── budgets/        # Budget limits & progress bars
-│   │       ├── settlements/    # Settlement engine & transfer history
-│   │       ├── analytics/      # Spending evolution & category reports
-│   │       └── profile/        # User settings & currency preferences
-│   ├── Dockerfile
-│   └── nginx.conf
-├── docker-compose.yml
-├── .env.example
-└── README.md
+cd backend
+venv\Scripts\python -m pytest -v
 ```

@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     AI_ENABLED: bool = True
 
     # Welcome Email Configuration (Optional: Resend API or SMTP)
-    APP_URL: str = "https://pennypath-expense-tracker.vercel.app"
+    APP_URL: str = "https://pennypath-et.vercel.app"
     EMAIL_FROM: str = ""
     RESEND_API_KEY: str = ""
     SMTP_HOST: str = "smtp.gmail.com"

@@ -246,7 +246,7 @@
                     <td>
                       <span class="badge badge-gray">{{ exp.category?.name || 'General' }}</span>
                     </td>
-                    <td>{{ exp.date | date:'mediumDate' }}</td>
+                    <td>{{ exp.date | date:'dd/MM/yyyy' }}</td>
                     <td>{{ exp.payer?.full_name || 'Self' }}</td>
                     <td>
                       <span class="badge" [ngClass]="exp.group_id ? 'badge-blue' : 'badge-teal'">

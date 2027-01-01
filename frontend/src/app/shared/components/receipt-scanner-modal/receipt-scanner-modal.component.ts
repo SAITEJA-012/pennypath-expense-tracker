@@ -6,6 +6,7 @@ import { ExpenseService } from '../../../core/services/expense.service';
 import { GroupService } from '../../../core/services/group.service';
 import { TripService } from '../../../core/services/trip.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { DateInputComponent } from '../date-input/date-input.component';
 import { ReceiptScanResult, ReceiptItem } from '../../../core/models/ai.model';
 import { ExpenseCategory } from '../../../core/models/expense.model';
 import { Group } from '../../../core/models/group.model';
@@ -14,7 +15,7 @@ import { Trip } from '../../../core/models/trip.model';
 @Component({
   selector: 'app-receipt-scanner-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DateInputComponent],
   templateUrl: './receipt-scanner-modal.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./receipt-scanner-modal.component.css']

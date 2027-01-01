@@ -464,7 +464,7 @@
             <div class="card day-details-card">
               <div class="card-header day-details-header">
                 <div class="day-header-meta">
-                  <h3 class="day-clean-title">{{ selectedDayData.date | date:'EEE, d MMM y' }}</h3>
+                  <h3 class="day-clean-title">{{ selectedDayData.date | date:'EEE, dd/MM/yyyy' }}</h3>
                   <span class="day-count-chip">{{ selectedDayData.transactions.length }} {{ selectedDayData.transactions.length === 1 ? 'entry' : 'entries' }}</span>
                 </div>
                 <div class="day-header-actions">
@@ -582,7 +582,7 @@
                       <span class="material-symbols-outlined empty-icon">event_available</span>
                     </div>
                     <h4 class="empty-title">No transactions on this date</h4>
-                    <p class="empty-desc">No entries recorded for {{ selectedDayData.date | date:'mediumDate' }}.</p>
+                    <p class="empty-desc">No entries recorded for {{ selectedDayData.date | date:'dd/MM/yyyy' }}.</p>
                     <div class="empty-action-btns">
                       <button type="button" class="btn btn-outline-success btn-xs" (click)="openQuickAdd('IN', selectedDayData.dateString)">
                         <span class="material-symbols-outlined font-sm">add</span>
@@ -776,7 +776,7 @@
                 @for (exp of expenses; track exp) {
                   <tr class="table-row">
                     <td class="td-date">
-                      <span class="table-date-badge">{{ exp.date | date:'mediumDate' }}</span>
+                      <span class="table-date-badge">{{ exp.date | date:'dd/MM/yyyy' }}</span>
                     </td>
                     <td class="td-title">
                       <div class="tx-title-bold">{{ exp.title }}</div>

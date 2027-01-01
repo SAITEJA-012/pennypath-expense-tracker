@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TripService } from '../../../core/services/trip.service';
 import { GroupService } from '../../../core/services/group.service';
+import { DateInputComponent } from '../../../shared/components/date-input/date-input.component';
 import { Trip } from '../../../core/models/trip.model';
 import { Group } from '../../../core/models/group.model';
 
 @Component({
   selector: 'app-trip-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, DateInputComponent],
   templateUrl: './trip-list.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./trip-list.component.css']

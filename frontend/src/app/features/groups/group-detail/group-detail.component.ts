@@ -7,6 +7,7 @@ import { GroupService } from '../../../core/services/group.service';
 import { ExpenseService } from '../../../core/services/expense.service';
 import { SettlementService } from '../../../core/services/settlement.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { DateInputComponent } from '../../../shared/components/date-input/date-input.component';
 import { Group, GroupMember, ActivityLogItem } from '../../../core/models/group.model';
 import { Expense, ExpenseCategory, ExpenseSplitInput } from '../../../core/models/expense.model';
 import { GroupBalanceSummary, SuggestedTransfer } from '../../../core/models/settlement.model';
@@ -53,7 +54,7 @@ export interface SubgroupBreakdown {
 @Component({
   selector: 'app-group-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, DateInputComponent],
   templateUrl: './group-detail.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./group-detail.component.css']

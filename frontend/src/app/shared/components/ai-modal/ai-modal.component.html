@@ -81,7 +81,7 @@
             </div>
             <div class="parsed-item">
               <span class="parsed-label">Date</span>
-              <span class="parsed-value">{{ parsedResult.date || 'Today' }}</span>
+              <span class="parsed-value">{{ parsedResult.date ? (parsedResult.date | date:'dd/MM/yyyy') : 'Today' }}</span>
             </div>
             @if (parsedResult.merchant) {
               <div class="parsed-item">

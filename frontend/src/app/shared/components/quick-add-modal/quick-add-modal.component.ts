@@ -5,13 +5,14 @@ import { ExpenseService } from '../../../core/services/expense.service';
 import { GroupService } from '../../../core/services/group.service';
 import { AiService } from '../../../core/services/ai.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { DateInputComponent } from '../date-input/date-input.component';
 import { ExpenseCategory, ExpenseCreatePayload, ExpenseSplitInput } from '../../../core/models/expense.model';
 import { Group } from '../../../core/models/group.model';
 
 @Component({
   selector: 'app-quick-add-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DateInputComponent],
   templateUrl: './quick-add-modal.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./quick-add-modal.component.css']

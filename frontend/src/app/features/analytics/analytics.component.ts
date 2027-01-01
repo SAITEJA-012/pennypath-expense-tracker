@@ -5,13 +5,14 @@ import { Chart } from 'chart.js/auto';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { GroupService } from '../../core/services/group.service';
 import { ThemeService } from '../../core/services/theme.service';
+import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
 import { ReportsResponse } from '../../core/models/analytics.model';
 import { Group } from '../../core/models/group.model';
 
 @Component({
   selector: 'app-analytics',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DateInputComponent],
   templateUrl: './analytics.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./analytics.component.css']
@@ -249,10 +250,13 @@ export class AnalyticsComponent implements OnInit {
           });
         }
 
+        const formatTrendLabel = (label: string) =>
+          /^\d{4}-\d{2}-\d{2}$/.test(label) ? label.split('-').reverse().join('/') : label;
+
         this.barInstance = new Chart(ctx2, {
           type: 'bar',
           data: {
-            labels: this.report.trend.map(t => t.month),
+            labels: this.report.trend.map(t => formatTrendLabel(t.month)),
             datasets
           },
           options: {
@@ -288,8 +292,10 @@ export class AnalyticsComponent implements OnInit {
     rows.push(['Date', 'Title', 'Category', 'Scope', 'Group', 'Paid By', 'Total Bill (INR)', 'Effective Spend (INR)'].join(','));
 
     for (const t of this.report.transactions) {
+      const isoDate = (t.date || '').slice(0, 10);
+      const formattedDate = /^\d{4}-\d{2}-\d{2}$/.test(isoDate) ? isoDate.split('-').reverse().join('/') : isoDate;
       rows.push([
-        `"${t.date.slice(0, 10)}"`,
+        `"${formattedDate}"`,
         `"${(t.title || '').replace(/"/g, '""')}"`,
         `"${(t.category_name || '').replace(/"/g, '""')}"`,
         `"${t.scope}"`,

@@ -48,7 +48,7 @@
             @if (t.start_date) {
               <div class="trip-dates">
                 <span class="material-symbols-outlined font-sm">calendar_month</span>
-                <span>{{ t.start_date | date:'mediumDate' }} — {{ t.end_date ? (t.end_date | date:'mediumDate') : 'Ongoing' }}</span>
+                <span>{{ t.start_date | date:'dd/MM/yyyy' }} — {{ t.end_date ? (t.end_date | date:'dd/MM/yyyy') : 'Ongoing' }}</span>
               </div>
             }
             <div class="budget-badge-row">
@@ -62,7 +62,7 @@
             </div>
           </div>
           <div class="card-footer trip-footer">
-            <span class="date-text">Created {{ t.created_at | date:'mediumDate' }}</span>
+            <span class="date-text">Created {{ t.created_at | date:'dd/MM/yyyy' }}</span>
             <a [routerLink]="['/trips', t.id]" class="btn btn-sm btn-outline-primary">
               <span>View Trip</span>
               <span class="material-symbols-outlined font-sm">arrow_forward</span>
@@ -117,11 +117,11 @@
           <div class="form-row">
             <div class="form-group flex-1">
               <label class="form-label">Start Date</label>
-              <input type="date" class="form-input" [(ngModel)]="startDate" />
+              <app-date-input [(ngModel)]="startDate"></app-date-input>
             </div>
             <div class="form-group flex-1">
               <label class="form-label">End Date</label>
-              <input type="date" class="form-input" [(ngModel)]="endDate" />
+              <app-date-input [(ngModel)]="endDate"></app-date-input>
             </div>
           </div>
           <div class="form-group">
